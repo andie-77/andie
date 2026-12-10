@@ -1,266 +1,61 @@
-
 /* 全站基本設定 */
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-}
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--side:250px;--bg:#25252D;--ink:#FFF4E8;--lav:#D9BDEB;--lav2:#E8D9F5;--mut:#D8D1DC;--accent:#BFA4D5}
+html,body{height:100%}
+body{font-family:'Noto Sans TC',sans-serif;background:var(--bg);color:var(--ink)}
 
-/* 網頁背景 */
-body {
-    font-family: 'Noto Sans TC', sans-serif;
-    background: #25252D;
-    color: #FFF4E8;
-}
+/* ===== 左側選單 ===== */
+.sidebar{position:fixed;inset:0 auto 0 0;width:var(--side);display:flex;flex-direction:column;
+  padding:34px 22px 24px;border-right:1px solid rgba(232,217,245,.14);
+  background:radial-gradient(circle at 20% 10%,rgba(180,150,210,.14),transparent 45%),linear-gradient(160deg,#202126,#2f2f38 60%,#25252D);z-index:20}
+.brand .welcome{font-family:'Baloo 2',cursive;font-size:14px;letter-spacing:4px;color:var(--lav);margin-bottom:10px}
+.brand h1{font-size:22px;font-weight:800;line-height:1.3}
+.brand h2{font-family:'Baloo 2',cursive;font-size:17px;font-weight:500;color:var(--lav2);margin:2px 0 14px}
+.brand .line{width:44px;height:2px;background:#BFA4D5;border-radius:10px;margin-bottom:26px}
+.nav{display:flex;flex-direction:column;gap:6px}
+.nav button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;
+  padding:11px 14px;border-radius:12px;color:var(--mut);font-size:15px;font-weight:500;border:1px solid transparent;transition:.2s}
+.nav button:hover{background:rgba(232,217,245,.08);color:var(--ink)}
+.nav button[aria-current="page"]{background:rgba(191,164,213,.18);border-color:rgba(232,217,245,.25);color:#fff;font-weight:700}
+.nav button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.nav .ic{font-family:'Baloo 2',cursive;color:var(--accent);width:1.4em;text-align:center}
+.side-foot{margin-top:auto;font-family:'Baloo 2',cursive;font-size:14px;line-height:1.9;color:var(--lav)}
+.side-foot span{display:block;color:#8e86a0;letter-spacing:2px;font-size:12px;margin-bottom:2px}
 
-/* 首頁 */
-.hero {
-    min-height: 50vh;
+/* ===== 主內容 ===== */
+.main{margin-left:var(--side);min-height:100vh}
+.view[hidden]{display:none}
+#view-ic{height:100vh}
+#view-ic iframe{width:100%;height:100%;border:0;display:block;background:var(--bg)}
 
-    display: flex;
-    justify-content: center;
-    align-items: center;
+/* 作品集 */
+.hero{display:flex;justify-content:center;text-align:center;padding:50px 30px 80px;min-height:100vh;
+  background:radial-gradient(circle at 20% 20%,rgba(180,150,210,.12),transparent 40%),linear-gradient(135deg,#202126,#34343D,#25252D)}
+.content{max-width:800px;width:100%}
+.hero h3{color:var(--lav2);font-size:30px;line-height:3}
+.hero .about h3{margin-top:0}
+.description{font-size:16px;color:var(--mut);margin-bottom:8px;line-height:1.8}
+.english-description{font-family:'Baloo 2',cursive;font-size:16px;color:var(--lav);line-height:2}
+.work{margin-top:45px;text-align:center}
+.work h4{font-family:'Baloo 2',cursive;color:#b485cf;font-size:35px;line-height:1.2;margin-bottom:8px}
+.work h5{color:var(--lav2);font-size:35px;margin-bottom:15px}
+.work p{color:var(--mut);font-size:15px;line-height:2;margin-bottom:8px}
+.video-section{width:100%;max-width:700px;margin:25px auto 0;display:flex;flex-direction:column;align-items:center;gap:18px}
+.video-section p{color:var(--lav);font-family:'Baloo 2','Noto Sans TC',sans-serif}
+.video-section video{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:18px;
+  border:1px solid rgba(232,217,245,.2);box-shadow:0 10px 30px rgba(0,0,0,.25);background:#17171c}
 
-    text-align: center;
-    padding: 30px;
-
-    background:
-        radial-gradient(
-            circle at 20% 20%,
-            rgba(180, 150, 210, 0.12),
-            transparent 40%
-        ),
-        linear-gradient(
-            135deg,
-            #202126,
-            #34343D,
-            #25252D
-        );
-}
-
-/* 文字內容 */
-.content {
-    max-width: 800px;
-}
-
-/* 英文小標題 */
-.welcome {
-    font-family: 'Baloo 2', cursive;
-    font-size: 16px;
-    letter-spacing: 4px;
-    color: #D9BDEB;
-    margin-bottom: 20px;
-}
-
-/* 中文主標題 */
-h1 {
-    font-size: clamp(36px, 6vw, 48px);
-    font-weight: 800;
-    color: #FFF4E8;
-    margin-bottom: 8px;
-}
-
-/* 英文副標題 */
-h2 {
-    font-family: 'Baloo 2', cursive;
-    font-size: clamp(23px, 4vw, 34px);
-    font-weight: 500;
-    color: #E8D9F5;
-    margin-bottom: 10px;
-}
-
-/* 中間裝飾線 */
-.line {
-    width: 60px;
-    height: 2px;
-    background: #BFA4D5;
-    margin: 0 auto 20px;
-    border-radius: 10px;
-}
-
-/* 中文介紹 */
-.description {
-    font-size: 16px;
-    color: #D8D1DC;
-    margin-bottom: 8px;
-}
-
-/* 英文介紹 */
-.english-description {
-    font-family: 'Baloo 2', cursive;
-    font-size: 16px;
-    color: #D9BDEB;
-    line-height: 2;
-}
-
-h3 {
-    color: #E8D9F5;
-    font-size: 30px;
-    margin-bottom: 2px;
-    line-height: 3;
-}
-
-.scp {
-    margin-top: 2px;
-    text-align: center;
-}
-
-.scp h4 {
-    font-family: 'Baloo 2', cursive;
-    color: #b485cf;
-    font-size: 35px;
-    line-height: 1;
-    margin-bottom: 2px;
-}
-
-.scp p {
-    color: #D8D1DC;
-    font-size: 15px;
-    line-height: 2;
-    margin-bottom: 3px;
-}
-
-/* 影片區域 */
-.video-section {
-    width: 100%;
-    max-width: 700px;
-    margin: 35px auto 0;
-
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 25px;
-}
-
-.video-section video {
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    object-fit: cover;
-    border-radius: 18px;
-    border: 1px solid rgba(232, 217, 245, 0.2);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
-}
-
-.ari {
-    margin-top: 45px;
-    text-align: center;
-}
-
-.ari h5 {
-    color: #E8D9F5;
-    font-size: 35px;
-    margin-bottom: 15px;
-}
-
-.ari p {
-    color: #D8D1DC;
-    font-size: 15px;
-    line-height: 2;
-    margin-bottom: 8px;
-}
-
-/* 影片區域 */
-.video-section {
-    width: 100%;
-    max-width: 700px;
-    margin: 35px auto 0;
-    display: flex;
-    justify-content: center;
-}
-
-.video-section video {
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    object-fit: cover;
-    border-radius: 18px;
-    border: 1px solid rgba(232, 217, 245, 0.2);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
-}
-
-
-.drone {
-    margin-top: 45px;
-    text-align: center;
-}
-
-.drone h6 {
-    color: #E8D9F5;
-    font-size: 35px;
-    margin-bottom: 15px;
-}
-
-.drone p {
-    color: #D8D1DC;
-    font-size: 15px;
-    line-height: 2;
-    margin-bottom: 8px;
-}
-
-/* 影片區域 */
-.video-section {
-    width: 100%;
-    max-width: 700px;
-    margin: 35px auto 0;
-    display: flex;
-    justify-content: center;
-}
-
-.video-section video {
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    object-fit: cover;
-    border-radius: 18px;
-    border: 1px solid rgba(232, 217, 245, 0.2);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
-}
-
-
-.cdc {
-    margin-top: 45px;
-    text-align: center;
-}
-
-.cdc h7 {
-    color: #E8D9F5;
-    font-size: 35px;
-    margin-bottom: 15px;
-}
-
-.cdc p {
-    color: #D8D1DC;
-    font-size: 15px;
-    line-height: 2;
-    margin-bottom: 8px;
-}
-
-/* 影片區域 */
-.video-section {
-    width: 100%;
-    max-width: 700px;
-    margin: 35px auto 0;
-    display: flex;
-    justify-content: center;
-}
-
-.video-section video {
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    object-fit: cover;
-    border-radius: 18px;
-    border: 1px solid rgba(232, 217, 245, 0.2);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
-}
-/* 手機版 */
-@media (max-width: 600px) {
-
-    .welcome {
-        font-size: 12px;
-        letter-spacing: 3px;
-    }
-
-    .description,
-    .english-description {
-        font-size: 14px;
-    }
-
+/* ===== 手機:選單變頂部橫列 ===== */
+@media (max-width:760px){
+  .sidebar{position:sticky;top:0;inset:auto;width:100%;flex-direction:row;align-items:center;gap:10px;padding:10px 14px;border-right:0;border-bottom:1px solid rgba(232,217,245,.14)}
+  .brand .welcome,.brand h2,.brand .line,.side-foot{display:none}
+  .brand h1{font-size:15px;white-space:nowrap}
+  .nav{flex-direction:row;margin-left:auto;gap:4px}
+  .nav button{padding:8px 11px;font-size:13px}
+  .nav .ic{display:none}
+  .main{margin-left:0}
+  #view-ic{height:calc(100vh - 58px)}
+  .hero{min-height:calc(100vh - 58px);padding:30px 18px 60px}
+  .description,.english-description{font-size:14px}
+  .work h4,.work h5{font-size:28px}
 }

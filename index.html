@@ -1,39 +1,38 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>我的個人作品集</title>
-    <!-- Google Fonts 字體 -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
-    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
-    <!-- 連結 CSS -->
-    <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Andie's Portfolio | AI_ICDSCS_5.0_Andie</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
 </head>
-
 <body>
+<aside class="sidebar">
+  <div class="brand">
+    <p class="welcome">welcome ♡</p>
+    <h1>鄭竹圻 作品集</h1>
+    <h2>Andie's Portfolio</h2>
+    <div class="line"></div>
+  </div>
+  <nav class="nav" aria-label="主選單">
+    <button type="button" data-view="video"><span class="ic">▶</span>AI影片作品</button>
+    <button type="button" data-view="ic"><span class="ic">▦</span>IC規格比對</button>
+  </nav>
+  <div class="side-foot"><span>CONTACT</span>✉ whyou000@gmail.com<br>☏ 0928-538-881</div>
+</aside>
 
-    <main class="hero">
-
-        <div class="content">
-
-            <p class="welcome">
-                welcome ♡
-            </p>
-
-            <h1>
-                鄭竹圻 作品集
-            </h1>
-
-            <h2>
-                Andie's Portfolio
-            </h2>
-
-            <div class="line"></div>
-            <h3>關於我</h3>
+<main class="main">
+  <section class="view" id="view-video">
+    <div class="hero"><div class="content">
+      <p class="welcome" style="font-family:'Baloo 2',cursive;letter-spacing:4px;color:#D9BDEB;margin-bottom:14px">welcome ♡</p>
+      <h1 style="font-size:clamp(34px,5vw,46px);font-weight:800;margin-bottom:6px">鄭竹圻 作品集</h1>
+      <h2 style="font-family:'Baloo 2',cursive;font-weight:500;color:#E8D9F5;font-size:clamp(22px,3.5vw,30px);margin-bottom:12px">Andie's Portfolio</h2>
+      <div style="width:60px;height:2px;background:#BFA4D5;margin:0 auto 10px;border-radius:10px"></div>
+      <div class="about">
+<h3>關於我</h3>
             <p class="description">
            
             我是一位對人工智慧（AI）及新興科技充滿熱忱的自主學習者。<br>
@@ -59,10 +58,11 @@
 
         
 
-            <h3>AI影片作品集</h3>
-
+            
+      </div>
+      <h3>AI影片作品集</h3>
 <!--SCP-->
-            <div class="scp">
+            <div class="work">
             <h4>SCP8006</h4> 
             
             <p>
@@ -77,7 +77,7 @@
 <div class="video-section">
 <p>EP01</p>
      <!-- SCPEP01影片 -->
-    <video controls>
+    <video controls preload="none">
 
     <source src="https://res.cloudinary.com/z4ru77gd/video/upload/v1794258114/scp8006scale01.mp4"
             type="video/mp4">
@@ -85,7 +85,7 @@
     </video>
 <p>EP02</p>
      <!-- SCPEP02影片 -->
-    <video controls>
+    <video controls preload="none">
    
     <source src="https://res.cloudinary.com/z4ru77gd/video/upload/v1794258684/scp8006scale02.mp4"
             type="video/mp4">
@@ -96,7 +96,7 @@
     </div>
 
 <!--紅與青-->    
-        <div class="ari">
+        <div class="work">
 
         <h5>紅與青</h5>
 
@@ -115,7 +115,7 @@
 <!-- 紅與青影片 -->
 <div class="video-section">
 
-    <video controls>
+    <video controls preload="none">
 
     <source src="https://res.cloudinary.com/z4ru77gd/video/upload/v1794258705/ariscale.mp4"
             type="video/mp4">
@@ -126,9 +126,9 @@
 
 
 <!--無人機-->
-     <div class="drone">
+     <div class="work">
 
-        <h6>無人機</h6>
+        <h5>無人機</h5>
 
             <p>
             2025年國防展展示用，分為軍用以及農用。<br>
@@ -143,7 +143,7 @@
 <p>軍用</p>
 <!-- 無人機軍用影片 -->
 
-    <video controls>
+    <video controls preload="none">
 
     <source src="https://res.cloudinary.com/z4ru77gd/video/upload/v1794302025/drone_mscale.mp4"
             type="video/mp4">
@@ -154,7 +154,7 @@
     <p>農用</p>
 <!-- 無人機農用影片 -->
 
-    <video controls>
+    <video controls preload="none">
 
     <source src="https://res.cloudinary.com/z4ru77gd/video/upload/v1794302238/drone_nscale.mp4"
             type="video/mp4">
@@ -165,9 +165,9 @@
     </div>
 
 <!--CDC-->
-<div class="cdc">
+<div class="work">
 
-        <h7>CDC疾管局</h7>
+        <h5>CDC疾管局</h5>
 
             <p>
             疾管局機上宣導影片。<br>
@@ -183,7 +183,7 @@
 <!-- CDC影片 -->
 <div class="video-section">
 
-    <video controls>
+    <video controls preload="none">
 
     <source src="https://res.cloudinary.com/z4ru77gd/video/upload/v1794303666/cdc_scale.mp4"
             type="video/mp4">
@@ -192,5 +192,31 @@
 
     </div>
 
+
+    </div></div>
+  </section>
+
+  <section class="view" id="view-ic" hidden>
+    <iframe id="ic-frame" title="IC 規格比對" data-src="ic.html"></iframe>
+  </section>
+</main>
+
+<script>
+(function(){
+  const views={video:document.getElementById('view-video'),ic:document.getElementById('view-ic')};
+  const btns=[...document.querySelectorAll('.nav button')];
+  function show(k){
+    if(!views[k])k='video';
+    for(const n in views)views[n].hidden=n!==k;
+    btns.forEach(b=>{if(b.dataset.view===k)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+    if(k==='ic'){const f=document.getElementById('ic-frame');if(!f.src)f.src=f.dataset.src}
+    else document.querySelectorAll('video').forEach(v=>v.pause());
+    window.scrollTo(0,0);
+  }
+  btns.forEach(b=>b.addEventListener('click',()=>{location.hash=b.dataset.view}));
+  window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
+  show(location.hash.slice(1));
+})();
+</script>
 </body>
 </html>

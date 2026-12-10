@@ -1,0 +1,1490 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>body{margin:0}</style>
+<title>IC 規格比對 | Andie's Portfolio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+/* Layout: 單欄工作台。標題與提示 → 篩選 chips → 橫向比較表 → 規格書搜尋 → 匯出列。
+   Color: 冷灰底 + 深青 accent;綠/橘/灰只用來表示比對結果。
+   Type: IBM Plex Sans + Noto Sans TC 作介面字,IBM Plex Mono 作數值與型號。 */
+:root{
+  --bg:#25252D; --surface:#2E2E39; --ink:#FFF4E8; --muted:#B9B0C4;
+  --line:#4a4a5c; --line-soft:#3a3a48; --head-bg:#363644;
+  --accent:#BFA4D5; --accent-ink:#25252D; --accent-soft:#3b3450;
+  --same-bg:#1f3a2c; --same-fg:#b4ecc6; --same-bar:#4fbf84;
+  --diff-bg:#4a3320; --diff-fg:#ffd3a4; --diff-bar:#f0923f;
+  --gap-bg:#34343e; --gap-fg:#b6b0bd; --gap-bar:#7d7788;
+  --mark-bg:#6a5a2a;
+  --font-ui:'Noto Sans TC','IBM Plex Sans',system-ui,-apple-system,'PingFang TC','Microsoft JhengHei',sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,'Noto Sans TC',monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  background:var(--bg); color:var(--ink); font-family:var(--font-ui); font-size:14px; line-height:1.55;
+  padding-block:28px 56px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+.wrap{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+h1{margin:0;color:#E8D9F5;font-size:28px;line-height:1.2;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
+h2{margin:0;font-size:17px;line-height:1.3;font-weight:600;text-wrap:balance}
+.lede{margin:6px 0 0;color:var(--muted);max-width:62ch}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.note{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;
+  padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:var(--accent-soft);font-size:13px}
+.note p{margin:0;min-width:0;flex:1 1 320px}
+.btn-quiet{padding:5px 12px;border:1px solid var(--line);border-radius:6px;background:var(--surface);cursor:pointer;font-size:13px}
+.btn-quiet:hover{border-color:var(--accent)}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border:1px solid var(--line);border-radius:999px;
+  background:var(--surface);cursor:pointer;font-size:13px;font-weight:500}
+.chip:hover{border-color:var(--accent)}
+.chip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.chip .n{font:500 12px var(--font-mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%}
+.dot.same{background:var(--same-bar)} .dot.diff{background:var(--diff-bar)} .dot.gap{background:var(--gap-bar)}
+.tools{display:flex;flex-direction:column;gap:12px}
+
+.tbl-wrap{border:1px solid var(--line);border-radius:10px;background:var(--surface);overflow:auto;max-height:min(74vh,860px)}
+table{width:100%;min-width:780px;border-collapse:separate;border-spacing:0;table-layout:fixed}
+th,td{text-align:left;vertical-align:top}
+thead th{position:sticky;top:0;z-index:2;background:var(--head-bg);padding:10px 12px;border-bottom:1px solid var(--line);
+  font-size:12px;font-weight:600;color:var(--muted)}
+.c-param{width:27%} .c-dev{width:30%} .c-st{width:13%}
+.th-sub{font-weight:400;margin-left:6px}
+.dev-tag{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:4px;background:var(--ink);color:var(--bg);font:600 11px var(--font-mono)}
+.name-btn{font:600 15px var(--font-mono);color:var(--ink);background:none;border:0;padding:2px 6px;margin-left:4px;border-radius:4px;cursor:text;text-align:left;overflow-wrap:anywhere}
+.name-btn:hover{background:var(--surface)}
+.th-dev{display:flex;align-items:center;gap:2px}
+tr.cat td{background:var(--head-bg);padding:7px 12px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.cat-in{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+.cat-zh{font-weight:600;font-size:13px}
+.cat-en{font:500 11px var(--font-mono);letter-spacing:.06em;color:var(--muted)}
+.cat-n{margin-left:auto;font:400 11.5px var(--font-mono);color:var(--muted)}
+td.param{padding:10px 12px;border-bottom:1px solid var(--line-soft)}
+.pname{font-weight:500}
+.cond{margin-top:2px;font:400 11.5px/1.45 var(--font-mono);color:var(--muted);overflow-wrap:anywhere}
+td.val{padding:10px 12px;border-bottom:1px solid var(--surface);border-left:2px solid var(--surface);cursor:text;
+  box-shadow:inset 3px 0 0 var(--bar,transparent)}
+td.val:hover{filter:brightness(.97)}
+td.val:focus-visible{outline-offset:-2px}
+.s-same{background:var(--same-bg);color:var(--same-fg);--bar:var(--same-bar)}
+.s-diff{background:var(--diff-bg);color:var(--diff-fg);--bar:var(--diff-bar)}
+.s-gap{background:var(--gap-bg);color:var(--gap-fg);--bar:var(--gap-bar)}
+.raw{font:500 13px/1.45 var(--font-mono);overflow-wrap:anywhere}
+.raw.none{font-family:var(--font-ui);font-weight:400;font-style:italic}
+.sub{margin-top:3px;font:400 11.5px/1.4 var(--font-mono);opacity:.82;overflow-wrap:anywhere}
+td.st{padding:10px 12px;border-bottom:1px solid var(--line-soft)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.pill b{font-family:var(--font-mono)}
+.pill.same{background:var(--same-bg);color:var(--same-fg)}
+.pill.diff{background:var(--diff-bg);color:var(--diff-fg)}
+.pill.gap{background:var(--gap-bg);color:var(--gap-fg)}
+.delta{margin-top:5px;font:500 12px var(--font-mono);color:var(--diff-fg);overflow-wrap:anywhere}
+.empty-row td{padding:28px 12px;color:var(--muted);text-align:center}
+input.edit{width:100%;font:500 13px var(--font-mono);color:var(--ink);background:var(--surface);
+  border:1px solid var(--accent);border-radius:6px;padding:6px 8px}
+.hint{margin:8px 0 0;color:var(--muted);font-size:12.5px}
+
+.search{display:flex;flex-direction:column;gap:14px}
+.search-row{display:flex;gap:8px}
+.search-row input{flex:1;min-width:0;font:400 15px var(--font-ui);color:var(--ink);background:var(--surface);
+  border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+.search-row input:focus{border-color:var(--accent)}
+.lbl{font-size:13px;font-weight:500}
+.hits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.col{display:flex;flex-direction:column;gap:10px;min-width:0}
+.col-h{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;min-width:0}
+.col-h .cnt{margin-left:auto;font:400 12px var(--font-mono);color:var(--muted)}
+.hit{padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);min-width:0}
+.hit-h{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:baseline;font-size:12px;color:var(--muted);margin-bottom:4px}
+.pg{font:600 11px var(--font-mono);padding:1px 6px;border-radius:4px;background:var(--head-bg);color:var(--ink)}
+.hit-t{margin:0;overflow-wrap:anywhere;font-size:13.5px}
+.nohit{padding:12px;border:1px dashed var(--line);border-radius:8px;color:var(--muted);font-size:13px}
+mark{background:var(--mark-bg);color:inherit;border-radius:2px;padding:0 1px}
+.rowhits{display:flex;flex-direction:column;gap:6px}
+.rowhit{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);gap:4px 12px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-size:13px}
+.rowhit .mono{font-family:var(--font-mono);font-size:12.5px;overflow-wrap:anywhere}
+.suggest{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--muted);font-size:13px}
+.suggest button{font:500 12.5px var(--font-mono);padding:4px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);cursor:pointer}
+.suggest button:hover{border-color:var(--accent)}
+details.ds{border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:0 14px}
+details.ds summary{cursor:pointer;padding:10px 0;font-weight:500}
+.ds-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding-bottom:14px}
+.ds-grid label{display:block;font-size:12.5px;font-weight:500;margin-bottom:4px}
+.ds-grid textarea{width:100%;min-height:200px;resize:vertical;font:400 12px/1.5 var(--font-mono);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px}
+.ds-actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding-bottom:14px;color:var(--muted);font-size:12.5px}
+
+.export{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;padding:16px 18px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.export p{margin:0;min-width:0;flex:1 1 280px}
+.export .sub2{color:var(--muted);font-size:13px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border:0;border-radius:8px;background:var(--accent);color:var(--accent-ink);font-weight:600;font-size:14px;cursor:pointer}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.small{padding:8px 16px;font-size:13px}
+#dl-note{margin:0;flex-basis:100%;color:var(--muted);font-size:12.5px;min-height:1em}
+
+.fam{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fam-l{font-size:13px;font-weight:500;color:var(--muted);margin-right:4px}
+.upload{display:flex;flex-direction:column;gap:14px}
+.up-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.up{display:flex;flex-direction:column;gap:10px;padding:14px;border:1px dashed var(--line);border-radius:10px;background:var(--surface);min-width:0}
+.up.drag{border-color:var(--accent);background:var(--accent-soft)}
+.up-h{display:flex;align-items:center;gap:8px;font-weight:600;min-width:0}
+.up-h .nm{font-family:var(--font-mono);overflow-wrap:anywhere}
+.up-act{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.up-st{margin:0;color:var(--muted);font-size:13px;overflow-wrap:anywhere;min-height:1.4em}
+.up-st.err{color:var(--diff-fg)}
+.up-opts{display:flex;flex-wrap:wrap;gap:8px 24px}
+.chk{display:inline-flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}
+.chk input{width:16px;height:16px;accent-color:var(--accent)}
+@media (max-width:720px){
+  .up-grid{grid-template-columns:minmax(0,1fr)}
+  h1{font-size:24px}
+  .hits,.ds-grid{grid-template-columns:minmax(0,1fr)}
+  .rowhit{grid-template-columns:minmax(0,1fr)}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>IC 規格比較</h1>
+    <p class="lede">單位換算後逐項比對電氣規格、硬體結構與環境可靠性,差異一眼可見。</p>
+  </header>
+
+  <div class="fam" role="group" aria-label="產品類別">
+    <span class="fam-l">產品類別</span>
+    <button class="chip" type="button" data-fam="eth" aria-pressed="true">乙太網路 PHY / 交換器</button>
+    <button class="chip" type="button" data-fam="usb" aria-pressed="false">USB / 讀卡 / PCIe</button>
+    <button class="chip" type="button" data-fam="wifi" aria-pressed="false">Wi-Fi / 藍牙</button>
+    <button class="chip" type="button" data-fam="audio" aria-pressed="false">音訊 Codec</button>
+  </div>
+
+  <div class="note">
+    <p><strong>範例資料</strong>:A、B 是虛構元件,數值只用來示範換算與比對,不是 Realtek 的實際規格。點擊任一格可改成實際數值,或在下方上傳規格書 PDF 自動填入。</p>
+    <button class="btn-quiet" id="reset" type="button">還原範例資料</button>
+  </div>
+
+  <section class="upload" aria-label="上傳規格書">
+    <div>
+      <h2>上傳規格書 PDF</h2>
+      <p class="lede" style="margin-top:4px">選擇或拖曳 PDF 到 A、B 欄。文字在你的瀏覽器內讀取,不會傳到伺服器;讀完後自動填入上方規格表,並建立下方搜尋用的全文索引。</p>
+    </div>
+    <div class="up-grid">
+      <div class="up" id="up-a" data-dev="a">
+        <div class="up-h"><span class="dev-tag">A</span><span class="nm" id="up-a-nm"></span></div>
+        <div class="up-act">
+          <button class="btn small" id="pick-a" type="button">選擇 PDF</button>
+          <button class="btn-quiet" id="ai-a" type="button" hidden>用 Claude 校正擷取</button>
+        </div>
+        <input id="pdf-a" type="file" accept="application/pdf,.pdf" hidden>
+        <p class="up-st" id="up-a-st" role="status"></p>
+      </div>
+      <div class="up" id="up-b" data-dev="b">
+        <div class="up-h"><span class="dev-tag">B</span><span class="nm" id="up-b-nm"></span></div>
+        <div class="up-act">
+          <button class="btn small" id="pick-b" type="button">選擇 PDF</button>
+          <button class="btn-quiet" id="ai-b" type="button" hidden>用 Claude 校正擷取</button>
+        </div>
+        <input id="pdf-b" type="file" accept="application/pdf,.pdf" hidden>
+        <p class="up-st" id="up-b-st" role="status"></p>
+      </div>
+    </div>
+    <div class="up-opts">
+      <label class="chk" for="opt-fill"><input type="checkbox" id="opt-fill" checked>上傳後自動填入規格表</label>
+      <label class="chk" for="opt-keep"><input type="checkbox" id="opt-keep" checked>保留我手動輸入的值</label>
+    </div>
+    <p class="hint" style="margin:0">自動擷取依關鍵字與單位比對,頁碼會逐頁讀取頁尾印刷的遞增數字(封面、目錄等前段頁面若沒有印刷頁碼,標示為「PDF 第 N 頁」);每格都標示頁碼,請對照規格書確認。掃描影像的 PDF 沒有文字層,無法讀取。「用 Claude 校正擷取」會把規格書文字送給 Claude 判讀,能補上封裝、功率級這類需要理解內容的欄位。</p>
+  </section>
+
+  <section class="tools" aria-label="比較表">
+    <div class="chips" role="group" aria-label="篩選比對結果">
+      <button class="chip" type="button" data-f="all" aria-pressed="true">全部 <span class="n" id="n-all">0</span></button>
+      <button class="chip" type="button" data-f="same" aria-pressed="false" title="換算後數值一致"><i class="dot same"></i>相同 <span class="n" id="n-same">0</span></button>
+      <button class="chip" type="button" data-f="diff" aria-pressed="false" title="換算後數值不同"><i class="dot diff"></i>不同 <span class="n" id="n-diff">0</span></button>
+      <button class="chip" type="button" data-f="gap" aria-pressed="false" title="其中一方或兩者缺資料"><i class="dot gap"></i>缺資料 <span class="n" id="n-gap">0</span></button>
+    </div>
+    <div class="tbl-wrap" role="region" aria-label="IC 規格橫向比較表" tabindex="0">
+      <table>
+        <thead>
+          <tr>
+            <th class="c-param" scope="col">參數<span class="th-sub">測試條件</span></th>
+            <th class="c-dev" scope="col"><div class="th-dev"><span class="dev-tag">A</span><button class="name-btn" id="name-a" type="button" title="點擊修改型號"></button></div></th>
+            <th class="c-dev" scope="col"><div class="th-dev"><span class="dev-tag">B</span><button class="name-btn" id="name-b" type="button" title="點擊修改型號"></button></div></th>
+            <th class="c-st" scope="col" title="Δ = B − A">比對結果</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <p class="hint">單位不同的數值會先換算成同一單位再比對,換算結果顯示在原始值下方(≡)。差異欄的 Δ 為 B − A。</p>
+  </section>
+
+  <section class="search" aria-label="規格書搜尋">
+    <div>
+      <h2>搜尋規格書</h2>
+      <p class="lede" style="margin-top:4px">同時搜尋 A、B 兩份規格書內文與上方規格表。多個關鍵字用空格分開,需全部出現。</p>
+    </div>
+    <div>
+      <label class="lbl" for="q">關鍵字</label>
+      <div class="search-row" style="margin-top:6px">
+        <input id="q" type="search" placeholder="例如 UVLO、soft-start、thermal pad、MSL" autocomplete="off" spellcheck="false">
+      </div>
+    </div>
+    <div id="hits" aria-live="polite"></div>
+    <details class="ds">
+      <summary>貼上或更新規格書文字</summary>
+      <div class="ds-grid">
+        <div><label for="ds-a" id="ds-a-l">A 規格書</label><textarea id="ds-a" spellcheck="false"></textarea></div>
+        <div><label for="ds-b" id="ds-b-l">B 規格書</label><textarea id="ds-b" spellcheck="false"></textarea></div>
+      </div>
+      <div class="ds-actions">
+        <button class="btn small" id="ds-apply" type="button">套用文字</button>
+        <span>以空白行分段。段落第一行寫 [p.6] 章節名稱 可標示頁碼與章節,例如 [p.6] Electrical Characteristics。</span>
+      </div>
+    </details>
+  </section>
+
+  <section class="export" aria-label="匯出">
+    <p><strong>匯出比較結果</strong><br><span class="sub2">Excel 內含原始值、換算後數值、頁碼與比對結果,並保留綠 / 橘 / 灰色標示。</span></p>
+    <button class="btn" id="dl" type="button" disabled>下載 Excel (.xlsx)</button>
+    <p id="dl-note" role="status">準備下載功能…</p>
+  </section>
+</div>
+
+<script>
+/*LOGIC-START*/
+const MU='µ', OHM='Ω', DEG='°';
+const U={};
+const BASE={V:'V',A:'A',Hz:'Hz',ohm:OHM,F:'F',H:'H',W:'W',T:DEG+'C',s:'s',L:'mm',th:DEG+'C/W',pct:'%',dB:'dB',slew:'V/'+MU+'s',dBm:'dBm',rate:'bps',gt:'GT/s',Vrms:'Vrms'};
+function defU(keys,t,f,o){ keys.forEach(function(k){ U[k]={t:t,f:f,o:o||0,key:keys[0]}; }); }
+defU(['V','v'],'V',1); defU(['mV'],'V',1e-3); defU([MU+'V','uV'],'V',1e-6); defU(['kV','KV'],'V',1e3);
+defU(['A'],'A',1); defU(['mA'],'A',1e-3); defU([MU+'A','uA'],'A',1e-6); defU(['nA'],'A',1e-9); defU(['pA'],'A',1e-12);
+defU(['Hz','hz'],'Hz',1); defU(['kHz','khz','KHz'],'Hz',1e3); defU(['MHz','mhz','Mhz'],'Hz',1e6); defU(['GHz','ghz'],'Hz',1e9);
+defU([OHM,'ohm','Ohm','ohms','Ohms'],'ohm',1); defU(['m'+OHM,'mohm','mOhm'],'ohm',1e-3);
+defU(['k'+OHM,'K'+OHM,'kohm','Kohm','kOhm'],'ohm',1e3); defU(['M'+OHM,'Mohm','MOhm'],'ohm',1e6);
+defU(['F'],'F',1); defU(['mF'],'F',1e-3); defU([MU+'F','uF'],'F',1e-6); defU(['nF'],'F',1e-9); defU(['pF'],'F',1e-12);
+defU(['H'],'H',1); defU(['mH'],'H',1e-3); defU([MU+'H','uH'],'H',1e-6); defU(['nH'],'H',1e-9);
+defU(['W'],'W',1); defU(['mW'],'W',1e-3); defU([MU+'W','uW'],'W',1e-6);
+defU([DEG+'C','degC','deg C'],'T',1,0); defU([DEG+'F','degF','deg F'],'T',5/9,-160/9); defU(['K'],'T',1,-273.15);
+defU(['s','sec'],'s',1); defU(['ms'],'s',1e-3); defU([MU+'s','us'],'s',1e-6); defU(['ns'],'s',1e-9); defU(['min'],'s',60); defU(['h','hr','hour','hours'],'s',3600);
+defU(['mm'],'L',1); defU([MU+'m','um'],'L',1e-3); defU(['cm'],'L',10); defU(['m'],'L',1000); defU(['mil'],'L',0.0254); defU(['in','inch','"'],'L',25.4);
+defU([DEG+'C/W','K/W','C/W'],'th',1);
+defU(['%'],'pct',1); defU(['ppm'],'pct',1e-4);
+defU(['dB','dB(A)','dBA','dBFS'],'dB',1); defU(['dBm'],'dBm',1);
+defU(['bps'],'rate',1); defU(['kbps','Kbps'],'rate',1e3); defU(['Mbps','Mb/s'],'rate',1e6); defU(['Gbps','Gb/s'],'rate',1e9);
+defU(['MT/s'],'gt',1e6); defU(['GT/s'],'gt',1e9); defU(['Vrms'],'Vrms',1); defU(['mVrms'],'Vrms',1e-3);
+defU(['V/'+MU+'s','V/us'],'slew',1); defU(['V/ms'],'slew',1e-3); defU(['mV/'+MU+'s','mV/us'],'slew',1e-3); defU(['V/ns'],'slew',1e3);
+
+const NUM='[+-]?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][+-]?\\d+)?';
+const NUMU='(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][+-]?\\d+)?';
+const MISSING=/^(?:|-|--|—|–|n\/?a|na|tbd|\?|未提供|無資料|未知|缺)$/i;
+
+function normStr(s,keepGap){
+  return String(s==null?'':s)
+    .replace(/−/g,'-').replace(/[μµ]/g,MU).replace(/Ω/g,OHM)
+    .replace(/℃/g,DEG+'C').replace(/℉/g,DEG+'F').replace(/º/g,DEG)
+    .replace(/\+\/-|\+-/g,'±').replace(/(\d),(?=\d{3}(?!\d))/g,'$1')
+    .replace(keepGap?/[ \t]{2,}/g:/\s+/g,keepGap?'  ':' ').replace(/[\r\n\f\v]+/g,' ').trim();
+}
+function normText(s){ return s.toLowerCase().replace(/[×*]/g,'x').replace(/[\s,;:()（）、，]/g,''); }
+
+function parseQty(p,defUnit){
+  const m=String(p).trim().match(new RegExp('^('+NUM+')\\s*(.*)$'));
+  if(!m) return null;
+  let rest=m[2].trim();
+  if(/\d/.test(rest)) return null;
+  const had=rest!=='';
+  if(!had && defUnit) rest=defUnit;
+  const n=parseFloat(m[1]);
+  const u=U[rest];
+  if(u) return {n:n,t:u.t,f:u.f,o:u.o,key:u.key,had:had};
+  return {n:n,t:'raw:'+rest.toLowerCase(),f:1,o:0,key:rest,had:had};
+}
+function mk(lo,hi,t,keys,pm,label){ return {kind:'num',lo:lo,hi:hi,t:t,keys:keys,pm:!!pm,label:label}; }
+function labelOf(q){ return BASE[q.t]!==undefined?BASE[q.t]:q.key; }
+
+function parseValue(raw){
+  const s=normStr(raw);
+  if(MISSING.test(s)) return {kind:'missing'};
+  let m=s.match(new RegExp('^±\\s*('+NUM+')\\s*(.*)$'));
+  if(m){
+    const q=parseQty(m[1]+' '+m[2]);
+    if(q){ const d=Math.abs(q.n*q.f); return mk(-d,d,q.t,[q.key],true,labelOf(q)); }
+  }
+  const parts=s.split(/\s*(?:\bto\b|~|至)\s*|\s+[–—]\s+/i);
+  if(parts.length===2){
+    const qr=parseQty(parts[1]);
+    const ql=qr?parseQty(parts[0],qr.key):null;
+    if(ql&&qr&&ql.t===qr.t){
+      let lo=ql.n*ql.f+ql.o, hi=qr.n*qr.f+qr.o;
+      if(lo>hi){ const x=lo; lo=hi; hi=x; }
+      return mk(lo,hi,qr.t,[ql.key,qr.key],false,labelOf(qr));
+    }
+  }
+  m=s.match(new RegExp('^('+NUM+')\\s*([^\\d\\s-]*)\\s*-\\s*('+NUMU+')\\s*(.*)$'));
+  if(m){
+    const qr2=parseQty(m[3]+' '+m[4]);
+    const ql2=qr2?parseQty(m[1]+' '+m[2],qr2.key):null;
+    if(ql2&&qr2&&ql2.t===qr2.t){
+      let lo2=ql2.n*ql2.f+ql2.o, hi2=qr2.n*qr2.f+qr2.o;
+      if(lo2>hi2){ const y=lo2; lo2=hi2; hi2=y; }
+      return mk(lo2,hi2,qr2.t,[ql2.key,qr2.key],false,labelOf(qr2));
+    }
+  }
+  const q1=parseQty(s);
+  if(q1){ const b=q1.n*q1.f+q1.o; return mk(b,b,q1.t,[q1.key],false,labelOf(q1)); }
+  return {kind:'text',s:normText(s),raw:s};
+}
+
+function near(a,b){ const d=Math.abs(a-b); return d<=1e-13||d<=1e-9*Math.max(Math.abs(a),Math.abs(b)); }
+function status(pa,pb){
+  if(pa.kind==='missing'||pb.kind==='missing') return 'gap';
+  if(pa.kind==='num'&&pb.kind==='num'){
+    if(pa.t!==pb.t) return 'diff';
+    return (near(pa.lo,pb.lo)&&near(pa.hi,pb.hi))?'same':'diff';
+  }
+  if(pa.kind==='text'&&pb.kind==='text') return pa.s===pb.s?'same':'diff';
+  return 'diff';
+}
+
+function fmtNum(x){
+  if(x===0||Object.is(x,-0)) return '0';
+  const a=Math.abs(x);
+  if(a>=1e7||a<1e-4) return x.toExponential(4).replace(/\.?0+e/,'e');
+  return String(parseFloat(x.toPrecision(7)));
+}
+function dispInfo(p,dispKey){
+  const d=dispKey?U[dispKey]:null;
+  if(d&&d.t===p.t) return {f:d.f,o:d.o,label:d.key};
+  return {f:1,o:0,label:p.label};
+}
+function normDisp(p,dispKey){
+  if(p.kind==='missing') return '';
+  if(p.kind==='text') return p.raw;
+  const d=dispInfo(p,dispKey);
+  const u=d.label?' '+d.label:'';
+  if(p.pm) return '±'+fmtNum(p.hi/d.f)+u;
+  const c=function(x){ return fmtNum((x-d.o)/d.f); };
+  if(p.lo===p.hi) return c(p.lo)+u;
+  return c(p.lo)+' to '+c(p.hi)+u;
+}
+function needConv(p,dispKey){
+  if(p.kind!=='num') return false;
+  const lab=dispInfo(p,dispKey).label;
+  return p.keys.some(function(k){ return k!==lab; });
+}
+function deltaText(pa,pb,dispKey){
+  if(pa.kind!=='num'||pb.kind!=='num'||pa.t!==pb.t||pa.pm||pb.pm) return '';
+  if(pa.lo!==pa.hi||pb.lo!==pb.hi) return '';
+  const d=dispInfo(pa,dispKey);
+  const v=(pb.lo-pa.lo)/d.f;
+  const sign=v>0?'+':(v<0?'−':'');
+  return sign+fmtNum(Math.abs(v))+(d.label?' '+d.label:'');
+}
+function serializeDs(list){
+  return list.map(function(e){ return (e.p==null||e.p===''?'':'[p.'+e.p+']')+(e.s?' '+e.s:'')+'\n'+e.t; }).join('\n\n');
+}
+function parseDs(text){
+  const blocks=String(text).replace(/\r/g,'').split(/\n\s*\n/);
+  const out=[]; let lastP=null;
+  blocks.forEach(function(b){
+    b=b.trim(); if(!b) return;
+    const lines=b.split('\n');
+    const m=lines[0].match(/^\[p\.?\s*([^\]\s]+)\]\s*(.*)$/i);
+    if(m){ lastP=/^\d+$/.test(m[1])?+m[1]:m[1]; const t=lines.slice(1).join(' ').trim(); out.push({p:lastP,s:m[2].trim(),t:t||m[2].trim()}); }
+    else out.push({p:lastP,s:'',t:lines.join(' ')});
+  });
+  return out;
+}
+/*LOGIC-END*/
+
+/*EXTRACT-START*/
+const NQ='-?\\d+(?:\\.\\d+)?';
+const KW={
+  /* 共用:硬體結構與環境可靠性 */
+  '封裝型式':['=\\b(\\d+[- ]?pin\\s+(?:(?:V|W|H|L|U)?QFN|DFN|SOIC|SOP|TSSOP|MSOP|LQFP|TQFP|WLCSP|(?:WF|FC|LF)?BGA))\\b','=\\b((?:(?:V|W|H|L|U)?QFN|(?:WF|FC|LF)?BGA|DFN|SOIC|SOP|TSSOP|MSOP|SOT-?\\d+|LQFP|TQFP|WLCSP|TO-\\d+)(?:-\\d+)?)\\b'],
+  '腳位數':['=\\b(\\d+)[- ]?(?:pin|lead|ball)s?\\b'],
+  '腳距':['=('+NQ+'\\s*(?:mm|mil))\\s*(?:lead\\s*)?pitch','pitch'],
+  '封裝高度(最大)':['=('+NQ+'\\s*mm)\\s*max(?:imum)?\\.?\\s*height','maximum height','package height'],
+  '熱阻 θJA':['junction-to-ambient(?: thermal resistance)?','θ\\s?JA'],
+  '接面溫度範圍 TJ':['operating junction temperature(?: range)?','junction temperature range','maximum junction temperature'],
+  '環境工作溫度 TA':['ambient operating temperature','operating ambient temperature','operating temperature(?: range)?'],
+  '儲存溫度 Tstg':['storage temperature(?: range)?'],
+  '回焊峰值溫度':['=peak (?:package )?body temperature(?:\\s*\\([^)]*\\))?\\s+(?:'+NQ+'\\s*\u00b0C\\s+)?('+NQ+'\\s*\u00b0C)','peak reflow temperature','reflow(?: peak)? temperature','peak (?:package )?body temperature'],
+  '濕度敏感等級 MSL':['=\\b(MSL\\s*\\d[a-z]?)\\b'],
+  'ESD HBM':['\\bHBM\\b','human-?body model'],
+  'ESD CDM':['\\bCDM\\b','charged-?device model'],
+  '車規認證':['=\\b(AEC-Q\\d+(?:\\s*Grade\\s*\\d)?)'],
+  '有害物質規範':['=\\b(RoHS\\s*\\d?(?:\\s*compliant)?(?:[^.]{0,40}?halogen[- ]free)?)'],
+  /* 乙太網路 PHY / 交換器 */
+  '單埠最大資料速率':['maximum data rate','data rate'],
+  'MAC 介面':['=MAC interfaces?:?\\s*([A-Za-z0-9 ,/-]+?)(?:\\.(?:\\s|$)|$)'],
+  '1.05 V 核心供電 (AVDD10 / DVDD10)':['\\bAVDD10\\b','\\bDVDD10\\b','core (?:supply )?voltage'],
+  '3.3 V 供電 (AVDD33 / DVDD33)':['\\bAVDD33\\b','\\bDVDD33\\b','analog (?:supply )?voltage'],
+  '3.3 V 供電電流 Icc33':['\\bIcc33\\b','supply current from 3\\.3 ?V'],
+  '1.05 V 供電電流 Icc10':['\\bIcc10\\b','supply current from 1\\.05 ?V'],
+  '支援速率':['=\\b(10/100(?:/1000)?M?(?:bps| Mbps)?)(?![\\d/])'],
+  'I/O 電壓':['=I/O (?:supply )?voltages?:?\\s*('+NQ+' V(?:,\\s*'+NQ+' V)*)'],
+    '關斷功耗':['power[- ]?down(?: power)?(?: consumption)?'],
+  'EEE 節能乙太網路':['=(IEEE 802\\.3az)'],
+  '參考時脈頻率':['crystal frequency','reference clock(?: frequency)?','\\bFref\\b','^Frequency\\b'],
+  '時脈精度':['frequency (?:tolerance|accuracy)','clock (?:tolerance|accuracy)','crystal tolerance','Fref Tolerance'],
+  'MDC 最大頻率':['MDC (?:maximum )?(?:clock )?(?:frequency|rate)'],
+  '最大纜線長度 (Cat 5e)':['cable length(?: up to)?'],
+  '埠數':['=\\b(single|dual|quad|octal)[- ]ports?\\b'],
+  /* USB / 讀卡 / PCIe */
+  'USB 規格':['=\\b(USB\\s?\\d(?:\\.\\d)?(?:\\s*Gen\\s*\\d(?:x\\d)?)?)'],
+  'USB 資料速率':['USB data rate'],
+  'PCIe 傳輸速率':['PCIe (?:transfer|data) rate'],
+  'PCIe 通道數':['=\\bPCI(?:e|-E|\\s?Express)\\b[^.]{0,40}?\\b(x(?:1|2|4|8|16))\\b'],
+  '下行埠數':['=\\b(\\d+)\\s*downstream ports?'],
+  '讀卡介面':['=\\b(SD\\s?\\d\\.\\d(?:\\s*\\(UHS-I+\\))?)'],
+  '核心電壓 VDD11':['core (?:supply )?voltage','\\bVDD11\\b'],
+  'I/O 電壓 VDD33':['I/O (?:supply )?voltage','\\bVDD33\\b'],
+  'VBUS 電壓':['VBUS(?: voltage)?(?: range)?','\\bVDD5\\b'],
+  '下行埠電流上限':['downstream port current(?: limit)?','port current limit'],
+  '運作功耗':['active power(?: consumption)?','operating power'],
+  'Suspend 電流':['suspend current'],
+  /* Wi-Fi / 藍牙 */
+  'Wi-Fi 標準':['=\\b(IEEE 802\\.11(?:be|ax|ac|n)(?:\\s*\\([^)]*\\))?(?:\\s*\\dT\\dR)?)'],
+  '藍牙版本':['=\\b(Bluetooth\\s*\\d\\.\\d)'],
+  '工作頻段':['=frequency bands?:?\\s*('+NQ+' GHz(?:\\s*/\\s*'+NQ+' GHz)*)'],
+  '最大通道頻寬':['maximum channel bandwidth','channel bandwidth'],
+  '最大 PHY 速率':['maximum PHY (?:data )?rate','PHY rate'],
+  '主機介面':['=host interfaces?:?\\s*([A-Za-z0-9 ,./-]+?)(?:\\.(?:\\s|$)|$)'],
+  '供電 VDD33':['VDD33','supply voltage'],
+  'TX 輸出功率 (2.4 GHz)':['TX (?:output )?power at 2\\.4 ?GHz','output power at 2\\.4 ?GHz'],
+  'RX 靈敏度 (5 GHz, 11ax)':['RX sensitivity'],
+  'EVM':['\\bEVM\\b'],
+  'TX 功耗':['TX (?:mode )?power consumption','transmit (?:power )?consumption'],
+  'RX 功耗':['RX (?:mode )?power consumption','receive (?:power )?consumption'],
+  '待機電流 (DTIM 3)':['standby current'],
+  '晶體頻率':['crystal frequency'],
+  /* 音訊 Codec */
+  'DAC 動態範圍 (SNR)':['DAC (?:SNR|dynamic range)','DAC signal-to-noise ratio'],
+  'ADC 動態範圍 (SNR)':['ADC (?:SNR|dynamic range)','ADC signal-to-noise ratio'],
+  'DAC THD+N':['DAC THD\\+N','THD\\+N'],
+  '最大取樣率':['maximum sample rate','sampl(?:e|ing) rate'],
+  '解析度':['=\\b(\\d+-bit)\\b'],
+  '耳機輸出功率 (32 Ω)':['headphone (?:output )?power'],
+  '耳機負載阻抗':['headphone load impedance','load impedance'],
+  '類比電壓 AVDD':['analog (?:supply )?voltage','\\bAVDD\\b'],
+  '數位電壓 DVDD':['digital (?:core )?(?:supply )?voltage','\\bDVDD\\b'],
+  '類比輸入滿幅':['line[- ]?in (?:full-scale )?(?:input )?(?:level|voltage)','full-scale input'],
+  '麥克風偏壓':['microphone bias(?: voltage)?','\\bMICBIAS\\b'],
+  '數位音訊介面':['=audio interfaces?:?\\s*([A-Za-z0-9 ,/-]+?)(?:\\.(?:\\s|$)|$)'],
+  '回放功耗':['playback power(?: consumption)?'],
+  '待機電流':['standby current','power-?down current'],
+  '控制介面':['=control interfaces?:?\\s*([A-Za-z0-9 ,/-]+?)(?:\\.(?:\\s|$)|$)']
+};
+function unitAlt(type){
+  return Object.keys(U).filter(function(k){ return U[k].t===type; })
+    .sort(function(a,b){ return b.length-a.length; })
+    .map(function(k){ return k.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&'); }).join('|');
+}
+function findQty(win,type){
+  const alt=unitAlt(type); if(!alt) return null;
+  const guard='(?![A-Za-z\\u00b5\\u03a9\\u00b0/])';
+  const rx=new RegExp('(?<![A-Za-z_\\d.])('+NQ+')\\s*('+alt+')'+guard,'g');
+  const m=rx.exec(win); if(!m) return null;
+  const num=m[1], unit=m[2];
+  const before=win.slice(Math.max(0,m.index-24),m.index);
+  const after=win.slice(m.index+m[0].length);
+  if(/\u00b1\s*$/.test(before)) return '\u00b1'+num+' '+unit;
+  const ra=after.match(new RegExp('^\\s*(?:to|~|\u2013)\\s*('+NQ+')\\s*('+alt+')'+guard));
+  if(ra) return num+' '+unit+' to '+ra[1]+' '+ra[2];
+  const rb=before.match(new RegExp('('+NQ+')\\s*(?:to|~|\u2013)\\s*$'));
+  if(rb) return rb[1]+' to '+num+' '+unit;
+  const tr=before.match(new RegExp('('+NQ+')\\s+('+NQ+')\\s*$'));
+  if(tr&&parseFloat(tr[1])<=parseFloat(tr[2])&&parseFloat(tr[2])<=parseFloat(num)) return tr[2]+' '+unit;
+  return num+' '+unit;
+}
+function cutWin(s){
+  const k=s.search(/\.\s+(?=[A-Z0-9(])/);
+  return (k>=0?s.slice(0,k):s).slice(0,170);
+}
+function isUnitTok(t,type){ return !!(U[t]&&U[t].t===type); }
+function tableQty(win,type){
+  const tk=win.trim().split(/\s+/).map(function(t){ return U[t]?t:t.replace(/[.,;:)]+$/,''); });
+  const isCol=function(t){ return /^[+-]?\d+(?:\.\d+)?$/.test(t)||/^[-–—]$/.test(t)||/^\d+(?:\.\d+)?\/\d+(?:\.\d+)?$/.test(t); };
+  for(let u=0;u<tk.length;u++){
+    if(!isUnitTok(tk[u],type)) continue;
+    const cols=[]; let k=u-1;
+    while(k>=0&&cols.length<3&&isCol(tk[k])){ cols.unshift(tk[k]); k--; }
+    if(cols.length<2||!cols.some(function(c){ return /\d/.test(c); })) continue;
+    const clean=function(c){ return /^[-–—]$/.test(c)?null:c.replace(/^\+/,''); };
+    const mn=clean(cols[0]), mx=clean(cols[cols.length-1]), ty=cols.length===3?clean(cols[1]):null;
+    const unit=tk[u];
+    if(mn!==null&&mx!==null&&/^[+-]?\d+(?:\.\d+)?$/.test(mn)&&/^[+-]?\d+(?:\.\d+)?$/.test(mx)){
+      if(parseFloat(mn)===-parseFloat(mx)&&parseFloat(mx)>0) return '±'+mx+' '+unit;
+      return mn+' to '+mx+' '+unit;
+    }
+    const one=ty!==null?ty:(mx!==null?mx:mn);
+    if(one!==null) return one+' '+unit;
+  }
+  return null;
+}
+function markAbs(pages){
+  let inAbs=false;
+  pages.forEach(function(pg){
+    pg.abs=pg.lines.map(function(l){
+      if(/absolute maximum/i.test(l)) inAbs=true;
+      else if(/^\d+(?:\.\d+)*\.?\s+[A-Za-z]/.test(l)) inAbs=false;
+      return inAbs;
+    });
+  });
+}
+function extractOne(pages,row){
+  const type=(row.disp&&U[row.disp])?U[row.disp].t:null;
+  const kws=KW[row.name]||[];
+  const combos=[[true,'table'],[true,'prose'],[false,'table'],[false,'prose']];
+  for(let c=0;c<combos.length;c++){
+    const skip=combos[c][0], mode=combos[c][1];
+    for(let k=0;k<kws.length;k++){
+      const kw=kws[k];
+      if(kw.charAt(0)==='='){
+        if(!(skip&&mode==='prose')) continue;
+        const rx=new RegExp(kw.slice(1),'gi');
+        let best=null;
+        for(let a=0;a<pages.length&&!(type&&best);a++){
+          const text=pages[a].lines.join(' ');
+          let m; rx.lastIndex=0;
+          while((m=rx.exec(text))){
+            const v=(m[1]||m[0]).replace(/\s+/g,' ').trim();
+            if(!best||v.length>best.v.length) best={v:v,p:pages[a].p,i:pages[a].idx,src:m[0].replace(/\s+/g,' ').slice(0,200)};
+            if(m.index===rx.lastIndex) rx.lastIndex++;
+          }
+        }
+        if(best) return best;
+        continue;
+      }
+      if(!type) continue;
+      const rk=new RegExp(kw,'ig');
+      for(let a=0;a<pages.length;a++){
+        const lines=pages[a].lines, ab=pages[a].abs;
+        for(let li=0;li<lines.length;li++){
+          if(skip&&ab&&ab[li]) continue;
+          const line=lines[li]; let m; rk.lastIndex=0;
+          while((m=rk.exec(line))){
+            const rest=line.slice(m.index+m[0].length);
+            const nxt=lines[li+1]||'';
+            let q=null;
+            if(mode==='table') q=tableQty(rest,type)||(nxt?tableQty(rest+'  '+nxt,type):null);
+            else q=findQty(cutWin(rest),type)||(nxt?findQty(cutWin(rest+' '+nxt),type):null);
+            if(q) return {v:q,p:pages[a].p,i:pages[a].idx,src:(line+(nxt?' / '+nxt:'')).replace(/\s+/g,' ').slice(0,200)};
+            if(m.index===rk.lastIndex) rk.lastIndex++;
+          }
+        }
+      }
+    }
+  }
+  return null;
+}
+function extractRows(pages,rows){
+  markAbs(pages);
+  return rows.map(function(r){ try{ return extractOne(pages,r); }catch(e){ return null; } });
+}
+const ROMAN=/^(?:i{1,3}|iv|v|vi{1,3}|ix|x|xi{1,3}|xiv|xv|xvi{1,3}|xix|xx)$/i;
+function pageCands(lines){
+  const out=[], L=lines.length;
+  const zone=lines.slice(Math.max(0,L-3)).concat(lines.slice(0,Math.min(2,L)));
+  zone.forEach(function(l){
+    l=l.trim(); let m;
+    /* 頁碼常夾在頁尾中間,例如「文件名稱  12  Track ID  Rev. 1.0」,所以逐格(以 2 個以上空白分隔)檢查 */
+    l.split(/\s{2,}/).forEach(function(cell){
+      cell=cell.trim();
+      if(cell===''||cell.length>14) return;
+      if((m=cell.match(/^(?:page|pg\.?|p\.)\s*(\d{1,4})(?:\s*(?:\/|of)\s*\d{1,4})?$/i))) out.push({n:+m[1],s:2});
+      else if((m=cell.match(/^[-\u2013\u2014\s]*(\d{1,4})[-\u2013\u2014\s]*$/))) out.push({n:+m[1],s:2});
+      else if((m=cell.match(/^(\d{1,4})\s*(?:\/|of)\s*\d{1,4}$/i))) out.push({n:+m[1],s:2});
+      else if(ROMAN.test(cell)) out.push({r:cell.toLowerCase(),s:2});
+    });
+    if((m=l.match(/\bpage\s+(\d{1,4})\b/i))) out.push({n:+m[1],s:1});
+    else if((m=l.match(/\S\s{2,}(\d{1,4})$/))||(m=l.match(/^(\d{1,4})\s{2,}\S/))) out.push({n:+m[1],s:0});
+  });
+  return out;
+}
+function computeLabels(pages,pdfLabels){
+  const n=pages.length;
+  if(pdfLabels&&pdfLabels.length>=n&&pdfLabels.slice(0,n).some(function(l,i){ return String(l)!==String(i+1); })){
+    return {labels:pdfLabels.slice(0,n).map(function(l){ l=String(l).trim(); return l===''?null:(/^\d+$/.test(l)?+l:l); }),mode:'pdf'};
+  }
+  const cands=pages.map(function(pg){ return pageCands(pg.lines); });
+  /* 每頁頁尾的數字都是候選;一個數字只有在附近頁面也出現同樣的「數字 − 頁序」時才採信(遞增 1) */
+  const offs=cands.map(function(cs,i){
+    const m={};
+    cs.forEach(function(c){ if(c.n!=null){ const o=c.n-(i+1); m[o]=Math.max(m[o]||0,c.s+1); } });
+    return m;
+  });
+  const W=6, chosen=new Array(n).fill(null);
+  let supported=0;
+  for(let i=0;i<n;i++){
+    let best=null, bs=0, bw=0;
+    Object.keys(offs[i]).forEach(function(k){
+      let sc=0;
+      for(let j=Math.max(0,i-W);j<=Math.min(n-1,i+W);j++){ if(j!==i&&offs[j][k]!==undefined) sc++; }
+      const w=offs[i][k];
+      if(sc>bs||(sc===bs&&sc>0&&w>bw)){ best=+k; bs=sc; bw=w; }
+    });
+    if(best!==null&&bs>=1){ chosen[i]=best; supported++; }
+  }
+  if(supported<Math.min(3,n)){
+    return {labels:pages.map(function(pg,i){ return i+1; }),mode:'physical'};
+  }
+  /* 沒偵測到頁尾數字的頁面,沿用前一個有數字的頁面的遞增關係 */
+  let last=null;
+  const fin=chosen.map(function(o){ if(o!==null) last=o; return last; });
+  const labels=pages.map(function(pg,i){
+    const idx=i+1, o=fin[i];
+    if(o!==null&&idx+o>=1) return idx+o;
+    const ro=cands[i].filter(function(c){ return c.r; })[0];
+    return ro?ro.r:null;
+  });
+  return {labels:labels,mode:'printed'};
+}
+/*EXTRACT-END*/
+
+/* ---------- 範例資料(虛構,非 Realtek 實際規格) ---------- */
+const PRESETS={
+  eth:{
+    label:'乙太網路 PHY / 交換器',
+    names:['EXAMPLE-GPHY-A','EXAMPLE-GPHY-B'],
+    sug:['EEE','Wake-on-LAN','RGMII','crystal','MDC','power down','ESD','reflow'],
+    rows:[
+      ['elec','支援速率','','','10 / 100 / 1000 Mbps','10 / 100 / 1000 / 2500 Mbps'],
+      ['elec','單埠最大資料速率','','Mbps','1000 Mbps','2.5 Gbps'],
+      ['elec','MAC 介面','','','RGMII, GMII','RGMII, SGMII'],
+      ['elec','1.05 V 核心供電 (AVDD10 / DVDD10)','運作範圍','V','0.95 V to 1.05 V','950 mV to 1050 mV'],
+      ['elec','3.3 V 供電 (AVDD33 / DVDD33)','運作範圍','V','3.135 V to 3.465 V','3.14 V to 3.46 V'],
+      ['elec','I/O 電壓','RGMII 介面','V','1.8 V, 2.5 V, 3.3 V','2.5 V, 3.3 V'],
+      ['elec','3.3 V 供電電流 Icc33','100 Mbps 滿載','mA','24 mA','31 mA'],
+      ['elec','1.05 V 供電電流 Icc10','100 Mbps 滿載','mA','60 mA','0.06 A'],
+      ['elec','關斷功耗','Power down','mW','12 mW',''],
+      ['elec','EEE 節能乙太網路','','','IEEE 802.3az','IEEE 802.3az'],
+      ['elec','Wake-on-LAN','','','Magic packet, pattern match','Magic packet'],
+      ['elec','參考時脈頻率','晶體 / 振盪器','MHz','25 MHz','25 MHz'],
+      ['elec','時脈精度','','ppm','±50 ppm','±0.005 %'],
+      ['elec','MDC 最大頻率','管理介面','MHz','2.5 MHz','12.5 MHz'],
+      ['elec','最大纜線長度 (Cat 5e)','','m','100 m','130 m'],
+      ['hw','封裝型式','','','QFN-48','QFN-88'],
+      ['hw','腳位數','','','48','88'],
+      ['hw','腳距','','mm','0.4 mm','0.4 mm'],
+      ['hw','封裝高度(最大)','','mm','0.9 mm','0.85 mm'],
+      ['hw','熱阻 θJA','JEDEC 4 層板','°C/W','28 °C/W','30 K/W'],
+      ['hw','埠數','','','Single','Quad'],
+      ['hw','端接電阻','MDI 差動對','','內建','外接'],
+      ['env','環境工作溫度 TA','','°C','0 °C to 70 °C','32 °F to 158 °F'],
+      ['env','接面溫度範圍 TJ','工作','°C','0 °C to 125 °C','32 °F to 257 °F'],
+      ['env','儲存溫度 Tstg','','°C','-55 °C to 150 °C','-55 °C to 150 °C'],
+      ['env','ESD HBM','MDI 接腳, JS-001','kV','±4 kV','±4000 V'],
+      ['env','ESD CDM','JS-002','V','±750 V','±500 V'],
+      ['env','回焊峰值溫度','J-STD-020','°C','260 °C','260 °C'],
+      ['env','濕度敏感等級 MSL','J-STD-020','','MSL 3','MSL 3'],
+      ['env','車規認證','','','AEC-Q100 Grade 2',''],
+      ['env','有害物質規範','','','RoHS 3 compliant','RoHS 3 compliant']
+    ],
+    ds:{
+      a:[
+        {p:1,s:'Features',t:'Single-port 10/100/1000BASE-T Gigabit Ethernet PHY with IEEE 802.3az Energy Efficient Ethernet. MAC interfaces: RGMII, GMII. Maximum data rate 1000 Mbps per port. Wake-on-LAN with magic packet and pattern match. Available in a 48-pin 6 mm × 6 mm QFN package.'},
+        {p:3,s:'Operating Conditions',t:'Table 18. Recommended Operating Conditions. Supply Voltage VDD  AVDD33, DVDD33  3.135  3.3  3.465  V  AVDD10, DVDD10  0.95  1.0  1.05  V  Ambient Operating Temperature TA  0  -  70  °C. I/O supply voltages: 1.8 V, 2.5 V, 3.3 V.'},
+        {p:4,s:'DC Characteristics',t:'Table 22. DC Characteristics. Icc33  Average operating supply current from 3.3 V at 100 Mbps with heavy network traffic  -  24  -  mA  Icc10  Average operating supply current from 1.05 V at 100 Mbps with heavy network traffic  -  60  -  mA. Power down consumption 12 mW. Energy Efficient Ethernet reduces idle power on the link.'},
+        {p:5,s:'Clock and Management',t:'Crystal frequency 25 MHz. Frequency tolerance ±50 ppm. MDC maximum frequency 2.5 MHz. Supports Cat 5e cable length up to 100 m.'},
+        {p:6,s:'Package and Thermal',t:'QFN-48 package, 6 mm × 6 mm body, 0.4 mm pitch, 0.9 mm maximum height. Junction-to-ambient thermal resistance θJA is 28 °C/W on a JEDEC 4-layer board. Termination resistors are integrated on the MDI pairs.'},
+        {p:7,s:'Ratings and Qualification',t:'Operating junction temperature 0 °C to 125 °C. Storage temperature -55 °C to 150 °C. ESD HBM ±4 kV on MDI pins per JS-001. CDM ±750 V per JS-002. Peak reflow temperature 260 °C per J-STD-020. Moisture sensitivity level MSL 3. Qualified to AEC-Q100 Grade 2. RoHS 3 compliant.'}
+      ],
+      b:[
+        {p:1,s:'Features',t:'Quad-port 10/100/1000/2500BASE-T Ethernet PHY with IEEE 802.3az Energy Efficient Ethernet. MAC interfaces: RGMII, SGMII. Maximum data rate 2.5 Gbps per port. Wake-on-LAN with magic packet. Available in an 88-pin 10 mm × 10 mm QFN package.'},
+        {p:4,s:'Operating Conditions',t:'Table 18. Recommended Operating Conditions. Supply Voltage VDD  AVDD33, DVDD33  3.14  3.3  3.46  V  AVDD10, DVDD10  950  1000  1050  mV  Ambient Operating Temperature TA  32  -  158  °F. I/O supply voltages: 2.5 V, 3.3 V.'},
+        {p:5,s:'DC Characteristics',t:'Table 22. DC Characteristics. Icc33  Average operating supply current from 3.3 V at 100 Mbps with heavy network traffic  -  31  -  mA  Icc10  Average operating supply current from 1.05 V at 100 Mbps with heavy network traffic  -  0.06  -  A. Energy Efficient Ethernet is supported on all ports.'},
+        {p:6,s:'Clock and Management',t:'Reference clock frequency 25 MHz. Frequency tolerance ±0.005 %. MDC maximum frequency 12.5 MHz. Supports Cat 5e cable length up to 130 m.'},
+        {p:8,s:'Package and Thermal',t:'QFN-88 package, 10 x 10 mm body, 0.4 mm pitch, 0.85 mm maximum height. Junction-to-ambient thermal resistance θJA is 30 K/W on a JEDEC 4-layer board. External termination resistors are required on the MDI pairs.'},
+        {p:9,s:'Ratings and Qualification',t:'Operating junction temperature 32 °F to 257 °F. Storage temperature -55 °C to 150 °C. ESD HBM ±4000 V on MDI pins per JS-001. CDM ±500 V per JS-002. Peak reflow temperature 260 °C per J-STD-020. Moisture sensitivity level MSL 3. RoHS 3 compliant.'}
+      ]
+    }
+  },
+  usb:{
+    label:'USB / 讀卡 / PCIe',
+    names:['EXAMPLE-BRIDGE-A','EXAMPLE-BRIDGE-B'],
+    sug:['downstream','PCIe','UHS-II','VBUS','suspend','Type-C','SPI flash','ESD'],
+    rows:[
+      ['elec','USB 規格','','','USB 3.2 Gen 1','USB 3.2 Gen 2'],
+      ['elec','USB 資料速率','','Gbps','5 Gbps','10 Gbps'],
+      ['elec','PCIe 傳輸速率','每通道','GT/s','8 GT/s','8000 MT/s'],
+      ['elec','PCIe 通道數','','','x1','x2'],
+      ['elec','下行埠數','','','4','4'],
+      ['elec','讀卡介面','','','SD 7.0 (UHS-II)','SD 4.0 (UHS-II)'],
+      ['elec','核心電壓 VDD11','運作範圍','V','1.05 V to 1.15 V','1050 mV to 1150 mV'],
+      ['elec','I/O 電壓 VDD33','運作範圍','V','3.0 V to 3.6 V','3.135 V to 3.465 V'],
+      ['elec','VBUS 電壓','','V','4.5 V to 5.5 V','4.75 V to 5.25 V'],
+      ['elec','下行埠電流上限','每埠','A','0.9 A','900 mA'],
+      ['elec','運作功耗','5 Gbps 傳輸中','mW','650 mW','0.72 W'],
+      ['elec','Suspend 電流','','µA','180 µA','250 µA'],
+      ['elec','參考時脈頻率','晶體','MHz','25 MHz','25 MHz'],
+      ['elec','時脈精度','','ppm','±30 ppm','±0.003 %'],
+      ['hw','封裝型式','','','QFN-64','QFN-76'],
+      ['hw','腳位數','','','64','76'],
+      ['hw','腳距','','mm','0.4 mm','0.4 mm'],
+      ['hw','封裝高度(最大)','','mm','0.9 mm','0.9 mm'],
+      ['hw','熱阻 θJA','JEDEC 4 層板','°C/W','24 °C/W','22 K/W'],
+      ['hw','外部 SPI Flash','韌體儲存','','必要','選用'],
+      ['hw','USB Type-C','','','CC 邏輯內建','需外接 PD 控制器'],
+      ['env','環境工作溫度 TA','','°C','0 °C to 70 °C','-40 °C to 85 °C'],
+      ['env','接面溫度範圍 TJ','工作','°C','0 °C to 115 °C','-40 °C to 125 °C'],
+      ['env','儲存溫度 Tstg','','°C','-55 °C to 150 °C','-65 °C to 150 °C'],
+      ['env','ESD HBM','JS-001','kV','±2 kV','±2000 V'],
+      ['env','ESD CDM','JS-002','V','±500 V','±500 V'],
+      ['env','回焊峰值溫度','J-STD-020','°C','260 °C','260 °C'],
+      ['env','濕度敏感等級 MSL','J-STD-020','','MSL 3','MSL 3'],
+      ['env','車規認證','','','',''],
+      ['env','有害物質規範','','','RoHS 3 compliant','RoHS 3 compliant']
+    ],
+    ds:{
+      a:[
+        {p:1,s:'Features',t:'USB 3.2 Gen 1 hub and PCIe bridge controller. USB data rate 5 Gbps. PCIe transfer rate 8 GT/s per lane, x1 link. 4 downstream ports. Card reader supports SD 7.0 (UHS-II). Integrated Type-C CC logic. Available in a 64-pin 8 mm × 8 mm QFN package.'},
+        {p:3,s:'Power Supply',t:'Core supply voltage VDD11 1.05 V to 1.15 V. I/O supply voltage VDD33 3.0 V to 3.6 V. VBUS voltage 4.5 V to 5.5 V. Downstream port current limit 0.9 A per port.'},
+        {p:4,s:'Power Consumption',t:'Active power consumption 650 mW with a 5 Gbps transfer in progress. Suspend current 180 µA.'},
+        {p:5,s:'Clock',t:'Crystal frequency 25 MHz. Frequency tolerance ±30 ppm. An external SPI flash is required for firmware storage.'},
+        {p:7,s:'Package and Thermal',t:'QFN-64 package, 8 mm × 8 mm body, 0.4 mm pitch, 0.9 mm maximum height. Junction-to-ambient thermal resistance θJA is 24 °C/W on a JEDEC 4-layer board.'},
+        {p:8,s:'Ratings and Qualification',t:'Ambient operating temperature 0 °C to 70 °C. Operating junction temperature 0 °C to 115 °C. Storage temperature -55 °C to 150 °C. ESD HBM ±2 kV per JS-001. CDM ±500 V per JS-002. Peak reflow temperature 260 °C per J-STD-020. Moisture sensitivity level MSL 3. RoHS 3 compliant.'}
+      ],
+      b:[
+        {p:1,s:'Features',t:'USB 3.2 Gen 2 hub and PCIe bridge controller. USB data rate 10 Gbps. PCIe transfer rate 8000 MT/s per lane, x2 link. 4 downstream ports. Card reader supports SD 4.0 (UHS-II). Available in a 76-pin 9 mm × 9 mm QFN package.'},
+        {p:4,s:'Power Supply',t:'Core supply voltage VDD11 1050 mV to 1150 mV. I/O supply voltage VDD33 3.135 V to 3.465 V. VBUS voltage 4.75 V to 5.25 V. Downstream port current limit 900 mA per port.'},
+        {p:5,s:'Power Consumption',t:'Active power consumption 0.72 W with a 10 Gbps transfer in progress. Suspend current 250 µA.'},
+        {p:6,s:'Clock',t:'Crystal frequency 25 MHz. Frequency tolerance ±0.003 %. The SPI flash is optional because firmware can be loaded by the host. An external PD controller is required for USB Type-C power delivery.'},
+        {p:9,s:'Package and Thermal',t:'QFN-76 package, 9 x 9 mm body, 0.4 mm pitch, 0.9 mm maximum height. Junction-to-ambient thermal resistance θJA is 22 K/W on a JEDEC 4-layer board.'},
+        {p:10,s:'Ratings and Qualification',t:'Ambient operating temperature -40 °C to 85 °C. Operating junction temperature -40 °C to 125 °C. Storage temperature -65 °C to 150 °C. ESD HBM ±2000 V per JS-001. CDM ±500 V per JS-002. Peak reflow temperature 260 °C per J-STD-020. Moisture sensitivity level MSL 3. RoHS 3 compliant.'}
+      ]
+    }
+  },
+  wifi:{
+    label:'Wi-Fi / 藍牙',
+    names:['EXAMPLE-WIFI6-A','EXAMPLE-WIFI6-B'],
+    sug:['sensitivity','EVM','DTIM','coexistence','SDIO','TX power','crystal','MSL'],
+    rows:[
+      ['elec','Wi-Fi 標準','','','IEEE 802.11ax (Wi-Fi 6) 2T2R','IEEE 802.11ax (Wi-Fi 6) 2T2R'],
+      ['elec','藍牙版本','','','Bluetooth 5.2','Bluetooth 5.3'],
+      ['elec','工作頻段','','','2.4 GHz / 5 GHz','2.4 GHz / 5 GHz / 6 GHz'],
+      ['elec','最大通道頻寬','5 GHz','MHz','80 MHz','160 MHz'],
+      ['elec','最大 PHY 速率','','Mbps','1201 Mbps','1.201 Gbps'],
+      ['elec','主機介面','','','PCIe 2.1, USB 2.0','SDIO 3.0'],
+      ['elec','供電 VDD33','運作範圍','V','3.135 V to 3.465 V','3.0 V to 3.6 V'],
+      ['elec','TX 輸出功率 (2.4 GHz)','802.11n MCS7','dBm','20 dBm','19 dBm'],
+      ['elec','RX 靈敏度 (5 GHz, 11ax)','MCS11, HE80','dBm','-52 dBm','-51 dBm'],
+      ['elec','EVM','64-QAM','dB','-30 dB','-32 dB'],
+      ['elec','TX 功耗','2.4 GHz, 20 dBm','mW','780 mW','0.72 W'],
+      ['elec','RX 功耗','','mW','320 mW','290 mW'],
+      ['elec','待機電流 (DTIM 3)','','µA','900 µA',''],
+      ['elec','晶體頻率','','MHz','40 MHz','40 MHz'],
+      ['elec','時脈精度','','ppm','±20 ppm','±0.002 %'],
+      ['hw','封裝型式','','','QFN-68','WFBGA-99'],
+      ['hw','腳位數','','','68','99'],
+      ['hw','腳距','','mm','0.35 mm','0.4 mm'],
+      ['hw','封裝高度(最大)','','mm','0.85 mm','0.7 mm'],
+      ['hw','熱阻 θJA','JEDEC 4 層板','°C/W','32 °C/W','36 K/W'],
+      ['hw','射頻前端','PA / LNA','','需外接 PA / LNA','內建 PA / LNA'],
+      ['env','接面溫度範圍 TJ','工作','°C','-20 °C to 110 °C','-20 °C to 125 °C'],
+      ['env','儲存溫度 Tstg','','°C','-40 °C to 125 °C','-40 °C to 125 °C'],
+      ['env','ESD HBM','JS-001','V','±2000 V','±2 kV'],
+      ['env','ESD CDM','JS-002','V','±500 V','±250 V'],
+      ['env','回焊峰值溫度','J-STD-020','°C','260 °C','260 °C'],
+      ['env','濕度敏感等級 MSL','J-STD-020','','MSL 3','MSL 3'],
+      ['env','車規認證','','','',''],
+      ['env','有害物質規範','','','RoHS 3 compliant','RoHS 3 compliant']
+    ],
+    ds:{
+      a:[
+        {p:1,s:'Features',t:'Dual-band 2T2R Wi-Fi 6 and Bluetooth combo controller. Standard: IEEE 802.11ax (Wi-Fi 6) 2T2R. Bluetooth 5.2 with BR/EDR and LE. Frequency bands: 2.4 GHz / 5 GHz. Maximum channel bandwidth 80 MHz. Maximum PHY rate 1201 Mbps. Host interfaces: PCIe 2.1, USB 2.0. Available in a 68-pin 7 mm × 7 mm QFN package.'},
+        {p:3,s:'Power Supply',t:'VDD33 supply voltage 3.135 V to 3.465 V. Crystal frequency 40 MHz. Frequency tolerance ±20 ppm.'},
+        {p:5,s:'RF Characteristics',t:'TX power at 2.4 GHz 20 dBm with 802.11n MCS7. RX sensitivity (5 GHz, 11ax MCS11, HE80) -52 dBm. EVM at 64-QAM -30 dB. An external PA and LNA are required for the RF front end.'},
+        {p:6,s:'Power Consumption',t:'TX power consumption 780 mW at 2.4 GHz and 20 dBm. RX power consumption 320 mW. Standby current 900 µA with DTIM 3.'},
+        {p:8,s:'Package and Thermal',t:'QFN-68 package, 7 mm × 7 mm body, 0.35 mm pitch, 0.85 mm maximum height. Junction-to-ambient thermal resistance θJA is 32 °C/W on a JEDEC 4-layer board.'},
+        {p:9,s:'Ratings and Qualification',t:'Operating junction temperature -20 °C to 110 °C. Storage temperature -40 °C to 125 °C. ESD HBM ±2000 V per JS-001. CDM ±500 V per JS-002. Peak reflow temperature 260 °C per J-STD-020. Moisture sensitivity level MSL 3. RoHS 3 compliant.'}
+      ],
+      b:[
+        {p:1,s:'Features',t:'Tri-band 2T2R Wi-Fi 6E and Bluetooth combo controller. Standard: IEEE 802.11ax (Wi-Fi 6) 2T2R. Bluetooth 5.3 with BR/EDR and LE. Frequency bands: 2.4 GHz / 5 GHz / 6 GHz. Maximum channel bandwidth 160 MHz. Maximum PHY rate 1.201 Gbps. Host interfaces: SDIO 3.0. Integrated PA and LNA. Available in a 99-ball 6 mm × 6 mm WFBGA package.'},
+        {p:4,s:'Power Supply',t:'VDD33 supply voltage 3.0 V to 3.6 V. Crystal frequency 40 MHz. Frequency tolerance ±0.002 %.'},
+        {p:6,s:'RF Characteristics',t:'TX power at 2.4 GHz 19 dBm with 802.11n MCS7. RX sensitivity (5 GHz, 11ax MCS11, HE80) -51 dBm. EVM at 64-QAM -32 dB.'},
+        {p:7,s:'Power Consumption',t:'TX power consumption 0.72 W at 2.4 GHz and 19 dBm. RX power consumption 290 mW.'},
+        {p:10,s:'Package and Thermal',t:'WFBGA-99 package, 6 x 6 mm body, 0.4 mm pitch, 0.7 mm maximum height. Junction-to-ambient thermal resistance θJA is 36 K/W on a JEDEC 4-layer board.'},
+        {p:11,s:'Ratings and Qualification',t:'Operating junction temperature -20 °C to 125 °C. Storage temperature -40 °C to 125 °C. ESD HBM ±2 kV per JS-001. CDM ±250 V per JS-002. Peak reflow temperature 260 °C per J-STD-020. Moisture sensitivity level MSL 3. RoHS 3 compliant.'}
+      ]
+    }
+  },
+  audio:{
+    label:'音訊 Codec',
+    names:['EXAMPLE-CODEC-A','EXAMPLE-CODEC-B'],
+    sug:['THD+N','SNR','headphone','sample rate','I2S','microphone bias','standby','ESD'],
+    rows:[
+      ['elec','DAC 動態範圍 (SNR)','A 加權, 48 kHz','dB','110 dB(A)','108 dB(A)'],
+      ['elec','ADC 動態範圍 (SNR)','A 加權, 48 kHz','dB','101 dB(A)','99 dB(A)'],
+      ['elec','DAC THD+N','-1 dBFS','dB','-95 dB','-92 dB'],
+      ['elec','最大取樣率','','kHz','192 kHz','384 kHz'],
+      ['elec','解析度','','','24-bit','32-bit'],
+      ['elec','耳機輸出功率 (32 Ω)','THD+N < 1 %','mW','30 mW','0.03 W'],
+      ['elec','耳機負載阻抗','','Ω','16 Ω to 600 Ω','16 Ω to 0.6 kΩ'],
+      ['elec','類比電壓 AVDD','運作範圍','V','3.0 V to 3.6 V','3.0 V to 3.6 V'],
+      ['elec','數位電壓 DVDD','運作範圍','V','1.62 V to 1.98 V','1.14 V to 1.26 V'],
+      ['elec','類比輸入滿幅','Line in','Vrms','1.0 Vrms','1000 mVrms'],
+      ['elec','麥克風偏壓','','V','2.5 V','2.75 V'],
+      ['elec','數位音訊介面','','','I2S, TDM, PCM','I2S, TDM'],
+      ['elec','回放功耗','48 kHz, 耳機','mW','18 mW','15 mW'],
+      ['elec','待機電流','','µA','25 µA','40 µA'],
+      ['hw','封裝型式','','','QFN-48','QFN-40'],
+      ['hw','腳位數','','','48','40'],
+      ['hw','腳距','','mm','0.5 mm','0.4 mm'],
+      ['hw','封裝高度(最大)','','mm','0.9 mm','0.75 mm'],
+      ['hw','熱阻 θJA','JEDEC 4 層板','°C/W','32 °C/W','38 K/W'],
+      ['hw','控制介面','','','I2C','I2C, SPI'],
+      ['hw','類比麥克風輸入數','','','2','4'],
+      ['env','接面溫度範圍 TJ','工作','°C','-40 °C to 85 °C','-40 °C to 105 °C'],
+      ['env','儲存溫度 Tstg','','°C','-65 °C to 150 °C','-65 °C to 150 °C'],
+      ['env','ESD HBM','JS-001','kV','±2 kV','±2000 V'],
+      ['env','ESD CDM','JS-002','V','±500 V','±500 V'],
+      ['env','回焊峰值溫度','J-STD-020','°C','260 °C','260 °C'],
+      ['env','濕度敏感等級 MSL','J-STD-020','','MSL 1','MSL 3'],
+      ['env','車規認證','','','','AEC-Q100 Grade 3'],
+      ['env','有害物質規範','','','RoHS 3 compliant','RoHS 3 compliant']
+    ],
+    ds:{
+      a:[
+        {p:1,s:'Features',t:'24-bit stereo audio codec. Maximum sample rate 192 kHz. DAC SNR 110 dB(A). ADC SNR 101 dB(A). DAC THD+N -95 dB at -1 dBFS. Audio interfaces: I2S, TDM, PCM. Control interfaces: I2C. Available in a 48-pin 7 mm × 7 mm QFN package.'},
+        {p:3,s:'Power Supply',t:'Analog supply voltage AVDD 3.0 V to 3.6 V. Digital supply voltage DVDD 1.62 V to 1.98 V. Microphone bias voltage 2.5 V.'},
+        {p:5,s:'Analog Characteristics',t:'Headphone output power 30 mW into 32 Ω. Headphone load impedance 16 Ω to 600 Ω. Line in full-scale input level 1.0 Vrms.'},
+        {p:6,s:'Power Consumption',t:'Playback power consumption 18 mW at 48 kHz with headphone load. Standby current 25 µA.'},
+        {p:8,s:'Package and Thermal',t:'QFN-48 package, 7 mm × 7 mm body, 0.5 mm pitch, 0.9 mm maximum height. Junction-to-ambient thermal resistance θJA is 32 °C/W on a JEDEC 4-layer board.'},
+        {p:9,s:'Ratings and Qualification',t:'Operating junction temperature -40 °C to 85 °C. Storage temperature -65 °C to 150 °C. ESD HBM ±2 kV per JS-001. CDM ±500 V per JS-002. Peak reflow temperature 260 °C per J-STD-020. Moisture sensitivity level MSL 1. RoHS 3 compliant.'}
+      ],
+      b:[
+        {p:1,s:'Features',t:'32-bit multichannel audio codec with 4 analog microphone inputs. Maximum sample rate 384 kHz. DAC SNR 108 dB(A). ADC SNR 99 dB(A). DAC THD+N -92 dB at -1 dBFS. Audio interfaces: I2S, TDM. Control interfaces: I2C, SPI. Available in a 40-pin 5 mm × 5 mm QFN package.'},
+        {p:4,s:'Power Supply',t:'Analog supply voltage AVDD 3.0 V to 3.6 V. Digital supply voltage DVDD 1.14 V to 1.26 V. Microphone bias voltage 2.75 V.'},
+        {p:6,s:'Analog Characteristics',t:'Headphone output power 0.03 W into 32 Ω. Headphone load impedance 16 Ω to 0.6 kΩ. Line in full-scale input level 1000 mVrms.'},
+        {p:7,s:'Power Consumption',t:'Playback power consumption 15 mW at 48 kHz with headphone load. Standby current 40 µA.'},
+        {p:10,s:'Package and Thermal',t:'QFN-40 package, 5 x 5 mm body, 0.4 mm pitch, 0.75 mm maximum height. Junction-to-ambient thermal resistance θJA is 38 K/W on a JEDEC 4-layer board.'},
+        {p:11,s:'Ratings and Qualification',t:'Operating junction temperature -40 °C to 105 °C. Storage temperature -65 °C to 150 °C. ESD HBM ±2000 V per JS-001. CDM ±500 V per JS-002. Peak reflow temperature 260 °C per J-STD-020. Moisture sensitivity level MSL 3. Qualified to AEC-Q100 Grade 3. RoHS 3 compliant.'}
+      ]
+    }
+  }
+};
+
+(function(){
+'use strict';
+const CATS=[['elec','電氣規格','Electrical'],['hw','硬體結構','Hardware'],['env','環境可靠性','Environmental']];
+const STATUS_LABEL={same:'相同',diff:'不同',gap:'缺資料'};
+const STATUS_SYM={same:'=',diff:'\u2260',gap:'\u2013'};
+const $=function(s,r){ return (r||document).querySelector(s); };
+const clone=function(o){ return JSON.parse(JSON.stringify(o)); };
+const isPdfIdx=function(p){ return typeof p==='string'&&p.charAt(0)==='#'; };
+const fmtP=function(p){ return isPdfIdx(p)?'PDF 第'+p.slice(1)+'頁':'p.'+p; };
+const pPlain=function(p){ return isPdfIdx(p)?'PDF 第'+p.slice(1)+'頁':p; };
+
+function el(tag,attrs){
+  const n=document.createElement(tag);
+  if(attrs){ for(const k in attrs){ const v=attrs[k]; if(v==null||v===false) continue; if(k==='class') n.className=v; else if(k==='text') n.textContent=v; else n.setAttribute(k,v===true?'':String(v)); } }
+  for(let i=2;i<arguments.length;i++){ const c=arguments[i]; if(c==null||c===false) continue; n.append(c.nodeType?c:document.createTextNode(String(c))); }
+  return n;
+}
+const FAM_KEY='ic-compare-fam';
+const storeKey=function(f){ return 'ic-compare-v2-'+f; };
+function fresh(f){
+  const P=PRESETS[f];
+  const rows=P.rows.map(function(r){ return {cat:r[0],name:r[1],cond:r[2],disp:r[3],a:{v:r[4],p:null},b:{v:r[5],p:null}}; });
+  const ds={a:clone(P.ds.a),b:clone(P.ds.b)};
+  ['a','b'].forEach(function(dev){
+    const pages=ds[dev].map(function(e){ return {p:e.p,lines:[normStr(e.t)]}; });
+    rows.forEach(function(row){
+      const v=row[dev].v; if(!v) return;
+      let x=null; try{ x=extractOne(pages,row); }catch(e){}
+      if(x&&status(parseValue(v),parseValue(x.v))==='same') row[dev].p=x.p;
+    });
+  });
+  return {names:P.names.slice(),rows:rows,ds:ds,files:{}};
+}
+function load(f){
+  try{
+    const s=localStorage.getItem(storeKey(f)); if(!s) return null;
+    const o=JSON.parse(s);
+    if(o&&Array.isArray(o.names)&&o.names.length===2&&Array.isArray(o.rows)&&o.ds&&Array.isArray(o.ds.a)&&Array.isArray(o.ds.b)) return o;
+  }catch(e){}
+  return null;
+}
+function save(){
+  try{ localStorage.setItem(storeKey(fam),JSON.stringify(state)); return; }catch(e){}
+  try{ const lite=Object.assign({},state,{ds:{a:[],b:[]}}); localStorage.setItem(storeKey(fam),JSON.stringify(lite)); }catch(e){}
+}
+function getFam(){
+  try{ const f=localStorage.getItem(FAM_KEY); if(f&&PRESETS[f]) return f; }catch(e){}
+  return 'eth';
+}
+
+let fam=getFam();
+let state=load(fam)||fresh(fam);
+if(!state.files) state.files={};
+let filter='all';
+const rowTrs=[];
+
+function compute(i){
+  const row=state.rows[i];
+  const pa=parseValue(row.a.v), pb=parseValue(row.b.v);
+  return {row:row,i:i,pa:pa,pb:pb,st:status(pa,pb)};
+}
+const devIdx=function(d){ return d==='a'?0:1; };
+const devName=function(d){ return state.names[devIdx(d)]; };
+
+/* ---------- 表格 ---------- */
+function fillValCell(td,c,dev,force){
+  td.className='val s-'+c.st;
+  if(!force&&td.querySelector('input')) return;
+  const p=dev==='a'?c.pa:c.pb, v=c.row[dev];
+  td.title=v.src?('原文: '+v.src+'(點擊編輯)'):'點擊編輯';
+  td.replaceChildren();
+  if(p.kind==='missing') td.appendChild(el('div',{class:'raw none',text:'缺資料'}));
+  else td.appendChild(el('div',{class:'raw',text:v.v}));
+  const bits=[];
+  if(p.kind==='num'&&needConv(p,c.row.disp)) bits.push('≡ '+normDisp(p,c.row.disp));
+  if(v.p!=null&&v.p!==''&&p.kind!=='missing') bits.push(fmtP(v.p));
+  if(v.auto&&p.kind!=='missing') bits.push(v.auto==='ai'?'Claude 擷取':'自動擷取');
+  if(bits.length) td.appendChild(el('div',{class:'sub',text:bits.join('  ·  ')}));
+}
+function fillStatusCell(td,c){
+  td.className='st';
+  td.replaceChildren(el('span',{class:'pill '+c.st},el('b',{text:STATUS_SYM[c.st]}),STATUS_LABEL[c.st]));
+  if(c.st==='diff'){
+    const d=deltaText(c.pa,c.pb,c.row.disp);
+    if(d) td.appendChild(el('div',{class:'delta',text:'Δ '+d}));
+  }
+}
+function updateRow(i,forceDev){
+  const tr=rowTrs[i]; if(!tr) return;
+  const c=compute(i);
+  fillValCell(tr.children[1],c,'a',forceDev==='a');
+  fillValCell(tr.children[2],c,'b',forceDev==='b');
+  fillStatusCell(tr.children[3],c);
+  refreshAll();
+}
+function buildTable(){
+  const tb=$('#tbody'); tb.replaceChildren(); rowTrs.length=0;
+  CATS.forEach(function(cat){
+    const key=cat[0];
+    const idxs=[]; state.rows.forEach(function(r,i){ if(r.cat===key) idxs.push(i); });
+    if(!idxs.length) return;
+    tb.appendChild(el('tr',{class:'cat','data-cat':key},el('td',{colspan:'4'},el('div',{class:'cat-in'},
+      el('span',{class:'cat-zh',text:cat[1]}),el('span',{class:'cat-en',text:cat[2]}),el('span',{class:'cat-n'})))));
+    idxs.forEach(function(i){
+      const row=state.rows[i];
+      const tr=el('tr',{class:'r','data-i':i,'data-cat':key},
+        el('td',{class:'param'},el('div',{class:'pname',text:row.name}),row.cond?el('div',{class:'cond',text:row.cond}):null),
+        el('td',{'data-i':i,'data-dev':'a',tabindex:'0',title:'點擊編輯'}),
+        el('td',{'data-i':i,'data-dev':'b',tabindex:'0',title:'點擊編輯'}),
+        el('td'));
+      rowTrs[i]=tr; tb.appendChild(tr);
+      const c=compute(i);
+      fillValCell(tr.children[1],c,'a',true); fillValCell(tr.children[2],c,'b',true); fillStatusCell(tr.children[3],c);
+    });
+  });
+  tb.appendChild(el('tr',{class:'empty-row',id:'empty-row',hidden:true},el('td',{colspan:'4',text:'沒有符合的項目'})));
+  refreshAll();
+}
+function refreshAll(){
+  const tally={same:0,diff:0,gap:0}, per={};
+  let shown=0;
+  state.rows.forEach(function(row,i){
+    const c=compute(i); tally[c.st]++;
+    const pc=per[row.cat]||(per[row.cat]={n:0,d:0,vis:0}); pc.n++; if(c.st==='diff') pc.d++;
+    const tr=rowTrs[i]; if(!tr) return;
+    const show=filter==='all'||c.st===filter||!!tr.querySelector('input');
+    tr.hidden=!show; if(show){ pc.vis++; shown++; }
+  });
+  document.querySelectorAll('#tbody tr.cat').forEach(function(h){
+    const pc=per[h.dataset.cat]||{n:0,d:0,vis:0};
+    h.hidden=pc.vis===0;
+    $('.cat-n',h).textContent=pc.n+' 項 · 不同 '+pc.d;
+  });
+  const er=$('#empty-row'); if(er) er.hidden=shown>0;
+  $('#n-all').textContent=state.rows.length; $('#n-same').textContent=tally.same; $('#n-diff').textContent=tally.diff; $('#n-gap').textContent=tally.gap;
+}
+function updateNames(){
+  $('#name-a').textContent=state.names[0]; $('#name-b').textContent=state.names[1];
+  if($('#up-a-nm')){ $('#up-a-nm').textContent=state.names[0]; $('#up-b-nm').textContent=state.names[1]; }
+  $('#ds-a-l').textContent=state.names[0]+' 規格書'; $('#ds-b-l').textContent=state.names[1]+' 規格書';
+}
+
+/* ---------- 編輯 ---------- */
+function startCellEdit(td){
+  if(td.querySelector('input')) return;
+  const i=+td.dataset.i, dev=td.dataset.dev;
+  const row=state.rows[i];
+  const input=el('input',{class:'edit',type:'text',id:'edit-'+i+'-'+dev,value:row[dev].v,placeholder:'留空代表缺資料',
+    'aria-label':row.name+' '+devName(dev),autocomplete:'off',spellcheck:'false'});
+  td.replaceChildren(input); input.focus(); input.select();
+  let done=false;
+  function finish(commit,refocus){
+    if(done) return; done=true;
+    if(commit){
+      const nv=input.value.trim();
+      if(nv!==row[dev].v){ row[dev]={v:nv,p:null,m:true}; save(); }
+    }
+    updateRow(i,dev);
+    if(refocus) td.focus();
+  }
+  input.addEventListener('keydown',function(e){
+    if(e.key==='Enter'){ e.preventDefault(); finish(true,true); }
+    else if(e.key==='Escape'){ e.preventDefault(); finish(false,true); }
+  });
+  input.addEventListener('blur',function(){ finish(true,false); });
+}
+function startNameEdit(dev){
+  const btn=$('#name-'+dev);
+  if(btn.nextElementSibling&&btn.nextElementSibling.tagName==='INPUT') return;
+  const input=el('input',{class:'edit',type:'text',id:'nameedit-'+dev,value:devName(dev),'aria-label':'型號 '+dev.toUpperCase(),autocomplete:'off',spellcheck:'false'});
+  btn.hidden=true; btn.after(input); input.focus(); input.select();
+  let done=false;
+  function finish(commit){
+    if(done) return; done=true;
+    const nv=input.value.trim();
+    if(commit&&nv&&nv!==devName(dev)){ state.names[devIdx(dev)]=nv; save(); updateNames(); runSearch(); }
+    input.remove(); btn.hidden=false; if(commit) btn.focus();
+  }
+  input.addEventListener('keydown',function(e){
+    if(e.key==='Enter'){ e.preventDefault(); finish(true); }
+    else if(e.key==='Escape'){ e.preventDefault(); finish(false); }
+  });
+  input.addEventListener('blur',function(){ finish(true); });
+}
+
+/* ---------- 搜尋 ---------- */
+const escRe=function(s){ return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'); };
+function hl(node,text,re){
+  node.textContent='';
+  if(!re){ node.textContent=text; return node; }
+  let last=0;
+  text.replace(re,function(m,off){ if(off>last) node.append(text.slice(last,off)); node.append(el('mark',{text:m})); last=off+m.length; return m; });
+  if(last<text.length) node.append(text.slice(last));
+  return node;
+}
+function snippet(t,tokens){
+  const low=t.toLowerCase(); let idx=-1;
+  tokens.forEach(function(k){ const x=low.indexOf(k); if(x>=0&&(idx<0||x<idx)) idx=x; });
+  if(idx<0) idx=0;
+  const s=Math.max(0,idx-90), e=Math.min(t.length,idx+190);
+  return (s>0?'…':'')+t.slice(s,e)+(e<t.length?'…':'');
+}
+function runSearch(){
+  const out=$('#hits'); out.replaceChildren();
+  const q=$('#q').value.trim();
+  if(!q){
+    const sug=el('div',{class:'suggest'},el('span',{text:'試試:'}));
+    PRESETS[fam].sug.forEach(function(w){
+      sug.appendChild(el('button',{type:'button','data-q':w,text:w}));
+    });
+    out.appendChild(sug);
+    return;
+  }
+  const tokens=q.toLowerCase().split(/\s+/).filter(Boolean);
+  const re=new RegExp(tokens.map(escRe).join('|'),'gi');
+  const all=function(s){ const l=s.toLowerCase(); return tokens.every(function(k){ return l.indexOf(k)>=0; }); };
+
+  const rowMatches=state.rows.filter(function(r){ return all(r.name+' '+r.cond+' '+r.a.v+' '+r.b.v); });
+  const wrap=el('div',{style:'display:flex;flex-direction:column;gap:18px'});
+  if(rowMatches.length){
+    const box=el('div',{class:'col'},el('div',{class:'col-h'},el('span',{text:'規格表'}),el('span',{class:'cnt',text:rowMatches.length+' 筆'})));
+    const list=el('div',{class:'rowhits'});
+    rowMatches.slice(0,10).forEach(function(r){
+      list.appendChild(el('div',{class:'rowhit'},
+        hl(el('div'),r.name,re),
+        hl(el('div',{class:'mono'}),state.names[0]+': '+(r.a.v||'缺資料'),re),
+        hl(el('div',{class:'mono'}),state.names[1]+': '+(r.b.v||'缺資料'),re)));
+    });
+    box.appendChild(list); wrap.appendChild(box);
+  }
+  const grid=el('div',{class:'hits'});
+  ['a','b'].forEach(function(dev){
+    const list=state.ds[dev].filter(function(e){ return all((e.s||'')+' '+e.t); });
+    list.sort(function(x,y){
+      const cnt=function(e){ const l=((e.s||'')+' '+e.t).toLowerCase(); return tokens.reduce(function(a,k){ return a+l.split(k).length-1; },0); };
+      return cnt(y)-cnt(x);
+    });
+    const col=el('div',{class:'col'},el('div',{class:'col-h'},el('span',{class:'dev-tag',text:dev.toUpperCase()}),el('span',{text:devName(dev)}),el('span',{class:'cnt',text:list.length+' 筆'})));
+    if(!list.length) col.appendChild(el('div',{class:'nohit',text:'這份規格書找不到同時包含「'+q+'」的內容。'}));
+    list.slice(0,12).forEach(function(e){
+      col.appendChild(el('div',{class:'hit'},
+        el('div',{class:'hit-h'},(e.p!=null&&e.p!=='')?el('span',{class:'pg',text:fmtP(e.p)}):null,e.s?hl(el('span'),e.s,re):null),
+        hl(el('p',{class:'hit-t'}),snippet(e.t,tokens),re)));
+    });
+    if(list.length>12) col.appendChild(el('div',{class:'nohit',text:'僅顯示前 12 筆,請加入更多關鍵字縮小範圍。'}));
+    grid.appendChild(col);
+  });
+  wrap.appendChild(grid);
+  out.appendChild(wrap);
+}
+
+/* ---------- Excel ---------- */
+let XLPromise=null;
+function getXLSX(){
+  if(window.XLSX) return Promise.resolve(window.XLSX);
+  if(!XLPromise){
+    XLPromise=new Promise(function(res,rej){
+      const s=document.createElement('script');
+      s.src='https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js';
+      s.onload=function(){ window.XLSX?res(window.XLSX):rej(new Error('xlsx')); };
+      s.onerror=function(){ rej(new Error('xlsx')); };
+      document.head.appendChild(s);
+    });
+  }
+  return XLPromise;
+}
+function buildWorkbook(XL){
+  const A=state.names[0], B=state.names[1];
+  const head=['分類','參數','測試條件',A+' 原始值',A+' 換算後',A+' 頁碼',B+' 原始值',B+' 換算後',B+' 頁碼','比對結果','差異 (B−A)'];
+  const aoa=[head], sts=[];
+  CATS.forEach(function(cat){
+    state.rows.forEach(function(row,i){
+      if(row.cat!==cat[0]) return;
+      const c=compute(i);
+      const raw=function(p,v){ return p.kind==='missing'?'':v.v; };
+      aoa.push([cat[1],row.name,row.cond||'',raw(c.pa,row.a),normDisp(c.pa,row.disp),(row.a.p!=null&&row.a.p!==''&&c.pa.kind!=='missing')?pPlain(row.a.p):'',
+        raw(c.pb,row.b),normDisp(c.pb,row.disp),(row.b.p!=null&&row.b.p!==''&&c.pb.kind!=='missing')?pPlain(row.b.p):'',STATUS_LABEL[c.st],c.st==='diff'?deltaText(c.pa,c.pb,row.disp):'']);
+      sts.push(c.st);
+    });
+  });
+  const ws=XL.utils.aoa_to_sheet(aoa);
+  const FILL={same:['DCF2E2','14532D'],diff:['FDE5C8','7A3B04'],gap:['E8EAEE','565C67']};
+  const solid=function(rgb){ return {patternType:'solid',fgColor:{rgb:rgb}}; };
+  for(let c=0;c<head.length;c++){
+    const ref=XL.utils.encode_cell({r:0,c:c});
+    if(ws[ref]) ws[ref].s={font:{bold:true,color:{rgb:'14202A'}},fill:solid('E8EEF1'),alignment:{vertical:'center',wrapText:true}};
+  }
+  sts.forEach(function(st,k){
+    const r=k+1;
+    for(let c=0;c<head.length;c++){
+      const ref=XL.utils.encode_cell({r:r,c:c});
+      if(!ws[ref]) ws[ref]={t:'s',v:''};
+      const style={alignment:{vertical:'top',wrapText:true}};
+      if(c>=3){ style.fill=solid(FILL[st][0]); style.font={color:{rgb:FILL[st][1]}}; }
+      ws[ref].s=style;
+    }
+  });
+  ws['!cols']=[{wch:10},{wch:26},{wch:28},{wch:24},{wch:22},{wch:8},{wch:24},{wch:22},{wch:8},{wch:10},{wch:14}];
+  ws['!autofilter']={ref:XL.utils.encode_range({s:{r:0,c:0},e:{r:aoa.length-1,c:head.length-1}})};
+
+  const info=[
+    ['IC 規格比較'],
+    ['匯出時間',new Date().toLocaleString('zh-TW')],
+    ['產品類別',PRESETS[fam].label],
+    ['比較對象',A+' vs '+B],
+    ['綠色','換算成同一單位後數值相同'],
+    ['橘色','換算成同一單位後數值不同'],
+    ['灰色','其中一方或兩者缺資料'],
+    ['備註','數值為頁面上輸入的內容,工程使用前請對照原廠規格書。']
+  ];
+  const ws2=XL.utils.aoa_to_sheet(info);
+  ws2['A1'].s={font:{bold:true,sz:14}};
+  [['A4','same'],['A5','diff'],['A6','gap']].forEach(function(p){ ws2[p[0]].s={fill:solid(FILL[p[1]][0]),font:{color:{rgb:FILL[p[1]][1]},bold:true}}; });
+  ws2['!cols']=[{wch:14},{wch:60}];
+  const wb=XL.utils.book_new();
+  XL.utils.book_append_sheet(wb,ws,'規格比較');
+  XL.utils.book_append_sheet(wb,ws2,'說明');
+  return wb;
+}
+let dl=null, dlTried=false, exporting=false;
+function setExportState(){
+  const btn=$('#dl'), note=$('#dl-note');
+  if(dl){ btn.disabled=exporting; if(!exporting&&/準備|無法/.test(note.textContent)) note.textContent=''; }
+  else if(dlTried){ btn.disabled=true; note.textContent='目前的檢視無法儲存檔案。請用瀏覽器或電腦開啟此頁後再下載。'; }
+}
+async function exportXlsx(){
+  if(!dl||exporting) return;
+  const note=$('#dl-note');
+  exporting=true; setExportState(); note.textContent='正在產生 Excel…';
+  try{
+    const XL=await getXLSX();
+    const wb=buildWorkbook(XL);
+    const buf=XL.write(wb,{bookType:'xlsx',type:'array'});
+    const nm=(state.names[0]+'_vs_'+state.names[1]).replace(/[^\w一-鿿.-]+/g,'-').slice(0,80);
+    await dl.save({filename:'IC規格比較_'+nm+'.xlsx',data:buf});
+    note.textContent='已送出下載。';
+  }catch(err){
+    if(err&&err.code==='declined') note.textContent='已取消下載。';
+    else if(err&&err.code==='host_unavailable') note.textContent='此裝置的 App 無法儲存檔案,請用瀏覽器或電腦開啟此頁。';
+    else if(err&&err.code) note.textContent='下載失敗:'+(err.message||err.code);
+    else note.textContent='無法載入 Excel 產生元件,請稍後再試。';
+  }finally{ exporting=false; setExportState(); }
+}
+
+/* ---------- 事件與啟動 ---------- */
+document.querySelectorAll('.chip[data-f]').forEach(function(b){
+  b.addEventListener('click',function(){
+    filter=b.dataset.f;
+    document.querySelectorAll('.chip[data-f]').forEach(function(x){ x.setAttribute('aria-pressed',String(x===b)); });
+    refreshAll();
+  });
+});
+const tbody=$('#tbody');
+tbody.addEventListener('click',function(e){ const td=e.target.closest('td[data-dev]'); if(td) startCellEdit(td); });
+tbody.addEventListener('keydown',function(e){
+  if((e.key==='Enter'||e.key==='F2')&&e.target.matches&&e.target.matches('td[data-dev]')){ e.preventDefault(); startCellEdit(e.target); }
+});
+$('#name-a').addEventListener('click',function(){ startNameEdit('a'); });
+$('#name-b').addEventListener('click',function(){ startNameEdit('b'); });
+$('#q').addEventListener('input',runSearch);
+$('#hits').addEventListener('click',function(e){
+  const b=e.target.closest('button[data-q]'); if(b){ $('#q').value=b.dataset.q; runSearch(); $('#q').focus(); }
+});
+function fillDsAreas(){ $('#ds-a').value=serializeDs(state.ds.a); $('#ds-b').value=serializeDs(state.ds.b); }
+$('#ds-apply').addEventListener('click',function(){
+  state.ds.a=parseDs($('#ds-a').value); state.ds.b=parseDs($('#ds-b').value); save(); runSearch();
+});
+let resetArmed=null;
+$('#reset').addEventListener('click',function(){
+  const b=$('#reset');
+  if(!resetArmed){
+    b.textContent='再按一次確認還原';
+    resetArmed=setTimeout(function(){ resetArmed=null; b.textContent='還原範例資料'; },4000);
+    return;
+  }
+  clearTimeout(resetArmed); resetArmed=null; b.textContent='還原範例資料';
+  try{ localStorage.removeItem(storeKey(fam)); }catch(e){}
+  state=fresh(fam); filter='all'; stMsg.a=''; stMsg.b=''; renderUpload();
+  document.querySelectorAll('.chip[data-f]').forEach(function(x){ x.setAttribute('aria-pressed',String(x.dataset.f==='all')); });
+  updateNames(); buildTable(); fillDsAreas(); runSearch();
+});
+$('#dl').addEventListener('click',exportXlsx);
+
+/* ---------- 產品類別 ---------- */
+function renderFam(){
+  document.querySelectorAll('[data-fam]').forEach(function(b){ b.setAttribute('aria-pressed',String(b.dataset.fam===fam)); });
+}
+function switchFam(f){
+  if(f===fam||!PRESETS[f]||busy.a||busy.b) return;
+  save(); fam=f;
+  try{ localStorage.setItem(FAM_KEY,f); }catch(e){}
+  state=load(f)||fresh(f); if(!state.files) state.files={};
+  filter='all'; stMsg.a=''; stMsg.b=''; stErr.a=false; stErr.b=false;
+  document.querySelectorAll('.chip[data-f]').forEach(function(x){ x.setAttribute('aria-pressed',String(x.dataset.f==='all')); });
+  renderFam(); updateNames(); buildTable(); fillDsAreas(); runSearch(); renderUpload();
+}
+document.querySelectorAll('[data-fam]').forEach(function(b){ b.addEventListener('click',function(){ switchFam(b.dataset.fam); }); });
+renderFam();
+
+/* ---------- PDF 上傳 ---------- */
+const MAX_PAGES=400, MAX_MB=80;
+const busy={a:false,b:false};
+const stMsg={a:'',b:''}, stErr={a:false,b:false};
+let sampleApi=null;
+let pdfPromise=null;
+function getPdfJs(){
+  if(window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  if(!pdfPromise){
+    pdfPromise=new Promise(function(res,rej){
+      const s=document.createElement('script');
+      s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+      s.onload=function(){
+        if(!window.pdfjsLib){ pdfPromise=null; return rej(new Error('pdfjs')); }
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        res(window.pdfjsLib);
+      };
+      s.onerror=function(){ pdfPromise=null; rej(new Error('pdfjs')); };
+      document.head.appendChild(s);
+    });
+  }
+  return pdfPromise;
+}
+function itemsToLines(items){
+  const its=items.filter(function(it){ return it.str&&it.str.trim()!==''; }).map(function(it){
+    return {s:it.str,x:it.transform[4],y:it.transform[5],w:it.width||0};
+  });
+  its.sort(function(a,b){ return b.y-a.y||a.x-b.x; });
+  const groups=[]; let cur=null;
+  its.forEach(function(it){
+    if(cur&&Math.abs(cur.y-it.y)<=3) cur.items.push(it);
+    else{ cur={y:it.y,items:[it]}; groups.push(cur); }
+  });
+  return groups.map(function(g){
+    g.items.sort(function(a,b){ return a.x-b.x; });
+    let line='', prevEnd=null;
+    g.items.forEach(function(it){
+      if(prevEnd!==null){ const gap=it.x-prevEnd; line+=gap>12?'  ':(gap>0.5?' ':''); }
+      line+=it.s; prevEnd=it.x+it.w;
+    });
+    return normStr(line,true);
+  }).filter(function(l){ return l!==''; });
+}
+async function readPdf(file,onProgress){
+  const lib=await getPdfJs();
+  const buf=await file.arrayBuffer();
+  const doc=await lib.getDocument({data:buf}).promise;
+  const total=doc.numPages, n=Math.min(total,MAX_PAGES), pages=[];
+  for(let p=1;p<=n;p++){
+    const page=await doc.getPage(p);
+    const tc=await page.getTextContent();
+    pages.push({p:p,idx:p,lines:itemsToLines(tc.items)});
+    if(onProgress) onProgress(p,n);
+  }
+  let pl=null; try{ pl=await doc.getPageLabels(); }catch(e){ pl=null; }
+  const L=computeLabels(pages,pl);
+  pages.forEach(function(pg,i){ pg.p=L.labels[i]==null?'#'+pg.idx:L.labels[i]; });
+  return {pages:pages,total:total,read:n,labels:L.labels,mode:L.mode};
+}
+function isHeading(l){
+  if(l.length<4||l.length>70) return false;
+  if(/^\d+(?:\.\d+)*\s+[A-Z][^.]{2,60}$/.test(l)) return true;
+  return /^[A-Z][A-Z0-9 &\-\/(),]{3,60}$/.test(l)&&/[A-Z]{4}/.test(l);
+}
+function chunkPages(pages){
+  const out=[];
+  pages.forEach(function(pg){
+    let head='', buf=[], len=0;
+    const flush=function(){ if(buf.length){ out.push({p:pg.p,i:pg.idx,s:head,t:buf.join(' ')}); buf=[]; len=0; } };
+    pg.lines.forEach(function(l){
+      if(isHeading(l)){ flush(); head=l; return; }
+      buf.push(l); len+=l.length;
+      if(len>=450) flush();
+    });
+    flush();
+  });
+  return out;
+}
+function setUp(dev,msg,err){ stMsg[dev]=msg; stErr[dev]=!!err; renderUpload(); }
+function renderUpload(){
+  ['a','b'].forEach(function(dev){
+    $('#up-'+dev+'-nm').textContent=devName(dev);
+    const f=state.files&&state.files[dev];
+    const st=$('#up-'+dev+'-st');
+    let msg=stMsg[dev];
+    if(!msg){
+      if(f){
+        const nt=f.note||'';
+        msg='已載入 '+f.name+' · '+f.pages+' 頁 · 填入 '+f.filled+' / '+state.rows.length+' 項'+(nt?' · '+nt:'');
+      } else msg='尚未上傳,目前為範例資料。';
+    }
+    st.textContent=msg; st.classList.toggle('err',!!stErr[dev]);
+    $('#pick-'+dev).disabled=busy[dev];
+    const ai=$('#ai-'+dev);
+    ai.hidden=!(sampleApi&&f&&state.ds[dev].length); ai.disabled=busy[dev];
+  });
+}
+function applyExtract(dev,list,tag){
+  const keep=$('#opt-keep').checked;
+  let filled=0;
+  state.rows.forEach(function(row,i){
+    if(keep&&row[dev].m) { if(row[dev].v) filled++; return; }
+    const r=list[i];
+    if(r&&r.v){ row[dev]={v:r.v,p:(r.p!=null?r.p:null),i:r.i||null,src:r.src||null,auto:tag}; filled++; }
+    else row[dev]={v:'',p:null,auto:tag};
+  });
+  return filled;
+}
+function refreshAfterData(){
+  save(); updateNames(); buildTable(); fillDsAreas(); runSearch(); renderUpload();
+}
+async function handleFile(dev,file){
+  if(!file||busy[dev]) return;
+  if(!/\.pdf$/i.test(file.name)&&file.type!=='application/pdf'){ setUp(dev,'請選擇 PDF 檔案。',true); return; }
+  if(file.size>MAX_MB*1048576){ setUp(dev,'檔案超過 '+MAX_MB+' MB,請先拆分或壓縮。',true); return; }
+  busy[dev]=true; setUp(dev,'正在載入 PDF 讀取元件…',false);
+  try{
+    const r=await readPdf(file,function(p,n){ setUp(dev,'正在讀取第 '+p+' / '+n+' 頁…',false); });
+    const chars=r.pages.reduce(function(a,pg){ return a+pg.lines.join('').length; },0);
+    if(chars<200){ busy[dev]=false; setUp(dev,'這份 PDF 幾乎沒有可讀取的文字,可能是掃描影像。請改用有文字層的版本。',true); return; }
+    state.ds[dev]=chunkPages(r.pages);
+    let filled=0;
+    if($('#opt-fill').checked) filled=applyExtract(dev,extractRows(r.pages,state.rows),'h');
+    else filled=state.rows.filter(function(x){ return x[dev].v; }).length;
+    const base=file.name.replace(/\.pdf$/i,'').trim().slice(0,28);
+    if(/^EXAMPLE-/.test(state.names[devIdx(dev)])&&base) state.names[devIdx(dev)]=base;
+    const note=r.mode==='pdf'?'頁碼依 PDF 內建頁碼標籤':(r.mode==='printed'?'頁碼依每頁頁尾的印刷頁碼':'未偵測到頁尾頁碼,以 PDF 頁序計');
+    state.files[dev]={name:file.name,pages:r.total,filled:filled,note:note};
+    busy[dev]=false; stMsg[dev]=''; stErr[dev]=false;
+    if(r.total>r.read) stMsg[dev]='已讀取前 '+r.read+' 頁(共 '+r.total+' 頁),填入 '+filled+' / '+state.rows.length+' 項';
+    refreshAfterData();
+  }catch(err){
+    busy[dev]=false;
+    const nm=err&&err.name;
+    if(nm==='PasswordException') setUp(dev,'這份 PDF 有密碼保護,請先解除後再上傳。',true);
+    else if(nm==='InvalidPDFException') setUp(dev,'檔案不是有效的 PDF。',true);
+    else if(err&&err.message==='pdfjs') setUp(dev,'無法載入 PDF 讀取元件,請檢查網路後再試。',true);
+    else setUp(dev,'無法讀取這份 PDF。',true);
+  }
+}
+async function aiExtract(dev){
+  if(!sampleApi||busy[dev]) return;
+  const chunks=state.ds[dev];
+  if(!chunks.length){ setUp(dev,'沒有可用的規格書文字。',true); return; }
+  let text='';
+  for(let i=0;i<chunks.length;i++){
+    const e=chunks[i];
+    const piece='[p.'+e.p+(e.s?' '+e.s:'')+'] '+e.t+'\n';
+    if(text.length+piece.length>110000) break;
+    text+=piece;
+  }
+  const list=state.rows.map(function(r,i){ return {i:i,name:r.name,condition:r.cond,unit:r.disp}; });
+  const prompt='以下是 IC「'+devName(dev)+'」規格書的文字,每段開頭是 [p.頁碼]。請依參數清單,從文字中找出各參數的規格值。\n'+
+    '規則:\n1) 只使用文字中明確寫出的數值,找不到就回傳空字串,不得推測或估算。\n'+
+    '2) 保留規格書原本的數值與單位寫法,例如 "4.5 V to 18 V"、"±1 %"、"500 kHz"。\n'+
+    '3) 範圍寫成 "X to Y 單位";同時有 min/typ/max 時取 typ,只有上下限時取範圍。\n'+
+    '4) 文字型參數(封裝、腳位、認證、等級、結構)用簡短原文。\n'+
+    '5) p 是該值所在段落開頭 [p.X] 的 X,原樣回傳(數字或字串),不確定就用 null。\n'+
+    '只回傳 JSON 陣列,格式 [{"i":編號,"v":"值","p":頁碼}],涵蓋清單中所有編號。\n\n參數清單:\n'+JSON.stringify(list)+'\n\n規格書文字:\n'+text;
+  busy[dev]=true; setUp(dev,'Claude 正在讀取規格書並比對參數…',false);
+  try{
+    const out=await sampleApi.json(prompt,{modelTier:'default',cache:false});
+    const arr=Array.isArray(out)?out:(out&&Array.isArray(out.items)?out.items:null);
+    if(!arr) throw new Error('shape');
+    const map=[];
+    arr.forEach(function(x){
+      if(x&&Number.isInteger(x.i)&&x.i>=0&&x.i<state.rows.length&&typeof x.v==='string'){
+        let pl=x.p;
+        if(typeof pl==='string'){ pl=pl.replace(/^p\.?\s*/i,'').trim(); if(/^\d+$/.test(pl)) pl=+pl; if(pl==='') pl=null; }
+        if(typeof pl!=='number'&&typeof pl!=='string') pl=null;
+        const ch=pl==null?null:chunks.filter(function(e){ return String(e.p)===String(pl); })[0];
+        map[x.i]={v:x.v.trim().slice(0,120),p:pl,i:(ch&&ch.i)?ch.i:null};
+      }
+    });
+    const filled=applyExtract(dev,map,'ai');
+    if(state.files[dev]) state.files[dev].filled=filled;
+    busy[dev]=false; stMsg[dev]=''; stErr[dev]=false;
+    refreshAfterData();
+  }catch(err){
+    busy[dev]=false;
+    const c=err&&err.code;
+    if(c==='not_granted') setUp(dev,'未授權 Claude 讀取,沒有變更。',true);
+    else if(c==='rate_limited') setUp(dev,'請求太頻繁,請稍後再試。',true);
+    else setUp(dev,'Claude 沒有回傳可用的結果,表格維持原樣。',true);
+  }
+}
+['a','b'].forEach(function(dev){
+  const input=$('#pdf-'+dev), box=$('#up-'+dev);
+  $('#pick-'+dev).addEventListener('click',function(){ input.click(); });
+  input.addEventListener('change',function(){ const f=input.files&&input.files[0]; input.value=''; handleFile(dev,f); });
+  $('#ai-'+dev).addEventListener('click',function(){ aiExtract(dev); });
+  box.addEventListener('dragover',function(e){ e.preventDefault(); box.classList.add('drag'); });
+  box.addEventListener('dragleave',function(){ box.classList.remove('drag'); });
+  box.addEventListener('drop',function(e){
+    e.preventDefault(); box.classList.remove('drag');
+    const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];
+    handleFile(dev,f);
+  });
+});
+(async function(){
+  try{ const c=window.claude; if(c&&c.use) sampleApi=await c.use('sample'); }catch(e){ sampleApi=null; }
+  renderUpload();
+})();
+renderUpload();
+
+updateNames(); buildTable(); fillDsAreas(); runSearch();
+
+(async function(){
+  try{ const c=window.claude; if(c&&c.use) dl=await c.use('downloads'); }catch(e){ dl=null; }
+  if(!dl&&!(window.claude&&window.claude.use)){ dl={save:async({filename,data})=>{const u=URL.createObjectURL(new Blob([data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);}}; }
+  dlTried=true; setExportState();
+})();
+})();
+</script>
+
+</html>
