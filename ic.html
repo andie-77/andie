@@ -180,7 +180,6 @@ details.ds summary{cursor:pointer;padding:10px 0;font-weight:500}
         <div class="up-h"><span class="dev-tag">A</span><span class="nm" id="up-a-nm"></span></div>
         <div class="up-act">
           <button class="btn small" id="pick-a" type="button">選擇 PDF</button>
-          <button class="btn-quiet" id="ai-a" type="button" hidden>用 Claude 校正擷取</button>
         </div>
         <input id="pdf-a" type="file" accept="application/pdf,.pdf" hidden>
         <p class="up-st" id="up-a-st" role="status"></p>
@@ -189,7 +188,6 @@ details.ds summary{cursor:pointer;padding:10px 0;font-weight:500}
         <div class="up-h"><span class="dev-tag">B</span><span class="nm" id="up-b-nm"></span></div>
         <div class="up-act">
           <button class="btn small" id="pick-b" type="button">選擇 PDF</button>
-          <button class="btn-quiet" id="ai-b" type="button" hidden>用 Claude 校正擷取</button>
         </div>
         <input id="pdf-b" type="file" accept="application/pdf,.pdf" hidden>
         <p class="up-st" id="up-b-st" role="status"></p>
@@ -199,7 +197,7 @@ details.ds summary{cursor:pointer;padding:10px 0;font-weight:500}
       <label class="chk" for="opt-fill"><input type="checkbox" id="opt-fill" checked>上傳後自動填入規格表</label>
       <label class="chk" for="opt-keep"><input type="checkbox" id="opt-keep" checked>保留我手動輸入的值</label>
     </div>
-    <p class="hint" style="margin:0">自動擷取依關鍵字與單位比對,頁碼會逐頁讀取頁尾印刷的遞增數字(封面、目錄等前段頁面若沒有印刷頁碼,標示為「PDF 第 N 頁」);每格都標示頁碼,請對照規格書確認。掃描影像的 PDF 沒有文字層,無法讀取。「用 Claude 校正擷取」會把規格書文字送給 Claude 判讀,能補上封裝、功率級這類需要理解內容的欄位。</p>
+    <p class="hint" style="margin:0">自動擷取依關鍵字與單位比對,頁碼會逐頁讀取頁尾印刷的遞增數字(封面、目錄等前段頁面若沒有印刷頁碼,標示為「PDF 第 N 頁」);每格都標示頁碼,請對照規格書確認。掃描影像的 PDF 沒有文字層,無法讀取。擷取不到的欄位會維持空白,可直接點該格手動輸入;滑過數值可看到原文那一行。</p>
   </section>
 
   <section class="tools" aria-label="比較表">
@@ -410,8 +408,8 @@ const KW={
   /* 共用:硬體結構與環境可靠性 */
   '封裝型式':['=\\b(\\d+[- ]?pin\\s+(?:(?:V|W|H|L|U)?QFN|DFN|SOIC|SOP|TSSOP|MSOP|LQFP|TQFP|WLCSP|(?:WF|FC|LF)?BGA))\\b','=\\b((?:(?:V|W|H|L|U)?QFN|(?:WF|FC|LF)?BGA|DFN|SOIC|SOP|TSSOP|MSOP|SOT-?\\d+|LQFP|TQFP|WLCSP|TO-\\d+)(?:-\\d+)?)\\b'],
   '腳位數':['=\\b(\\d+)[- ]?(?:pin|lead|ball)s?\\b'],
-  '腳距':['=('+NQ+'\\s*(?:mm|mil))\\s*(?:lead\\s*)?pitch','pitch'],
-  '封裝高度(最大)':['=('+NQ+'\\s*mm)\\s*max(?:imum)?\\.?\\s*height','maximum height','package height'],
+  '腳距':['=('+NQ+'\\s*(?:mm|mil))\\s*(?:lead\\s*)?pitch','=\\be\\s+(0\\.\\d+)\\s*BSC\\b','pitch'],
+  '封裝高度(最大)':['=('+NQ+'\\s*mm)\\s*max(?:imum)?\\.?\\s*height','=\\bA\\s+\\d\\.\\d+\\s+\\d\\.\\d+\\s+(\\d\\.\\d+)(?:\\s+\\d\\.\\d+){3}\\s+A1\\b','maximum height','package height'],
   '熱阻 θJA':['junction-to-ambient(?: thermal resistance)?','θ\\s?JA'],
   '接面溫度範圍 TJ':['operating junction temperature(?: range)?','junction temperature range','maximum junction temperature'],
   '環境工作溫度 TA':['ambient operating temperature','operating ambient temperature','operating temperature(?: range)?'],
@@ -556,7 +554,8 @@ function extractOne(pages,row){
           const text=pages[a].lines.join(' ');
           let m; rx.lastIndex=0;
           while((m=rx.exec(text))){
-            const v=(m[1]||m[0]).replace(/\s+/g,' ').trim();
+            let v=(m[1]||m[0]).replace(/\s+/g,' ').trim();
+            if(type&&/^\d+(?:\.\d+)?$/.test(v)&&row.disp) v+=' '+row.disp;
             if(!best||v.length>best.v.length) best={v:v,p:pages[a].p,i:pages[a].idx,src:m[0].replace(/\s+/g,' ').slice(0,200)};
             if(m.index===rx.lastIndex) rx.lastIndex++;
           }
@@ -949,7 +948,7 @@ function fillValCell(td,c,dev,force){
   const bits=[];
   if(p.kind==='num'&&needConv(p,c.row.disp)) bits.push('≡ '+normDisp(p,c.row.disp));
   if(v.p!=null&&v.p!==''&&p.kind!=='missing') bits.push(fmtP(v.p));
-  if(v.auto&&p.kind!=='missing') bits.push(v.auto==='ai'?'Claude 擷取':'自動擷取');
+  if(v.auto&&p.kind!=='missing') bits.push('自動擷取');
   if(bits.length) td.appendChild(el('div',{class:'sub',text:bits.join('  ·  ')}));
 }
 function fillStatusCell(td,c){
@@ -1276,7 +1275,6 @@ renderFam();
 const MAX_PAGES=400, MAX_MB=80;
 const busy={a:false,b:false};
 const stMsg={a:'',b:''}, stErr={a:false,b:false};
-let sampleApi=null;
 let pdfPromise=null;
 function getPdfJs(){
   if(window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
@@ -1365,8 +1363,6 @@ function renderUpload(){
     }
     st.textContent=msg; st.classList.toggle('err',!!stErr[dev]);
     $('#pick-'+dev).disabled=busy[dev];
-    const ai=$('#ai-'+dev);
-    ai.hidden=!(sampleApi&&f&&state.ds[dev].length); ai.disabled=busy[dev];
   });
 }
 function applyExtract(dev,list,tag){
@@ -1412,57 +1408,10 @@ async function handleFile(dev,file){
     else setUp(dev,'無法讀取這份 PDF。',true);
   }
 }
-async function aiExtract(dev){
-  if(!sampleApi||busy[dev]) return;
-  const chunks=state.ds[dev];
-  if(!chunks.length){ setUp(dev,'沒有可用的規格書文字。',true); return; }
-  let text='';
-  for(let i=0;i<chunks.length;i++){
-    const e=chunks[i];
-    const piece='[p.'+e.p+(e.s?' '+e.s:'')+'] '+e.t+'\n';
-    if(text.length+piece.length>110000) break;
-    text+=piece;
-  }
-  const list=state.rows.map(function(r,i){ return {i:i,name:r.name,condition:r.cond,unit:r.disp}; });
-  const prompt='以下是 IC「'+devName(dev)+'」規格書的文字,每段開頭是 [p.頁碼]。請依參數清單,從文字中找出各參數的規格值。\n'+
-    '規則:\n1) 只使用文字中明確寫出的數值,找不到就回傳空字串,不得推測或估算。\n'+
-    '2) 保留規格書原本的數值與單位寫法,例如 "4.5 V to 18 V"、"±1 %"、"500 kHz"。\n'+
-    '3) 範圍寫成 "X to Y 單位";同時有 min/typ/max 時取 typ,只有上下限時取範圍。\n'+
-    '4) 文字型參數(封裝、腳位、認證、等級、結構)用簡短原文。\n'+
-    '5) p 是該值所在段落開頭 [p.X] 的 X,原樣回傳(數字或字串),不確定就用 null。\n'+
-    '只回傳 JSON 陣列,格式 [{"i":編號,"v":"值","p":頁碼}],涵蓋清單中所有編號。\n\n參數清單:\n'+JSON.stringify(list)+'\n\n規格書文字:\n'+text;
-  busy[dev]=true; setUp(dev,'Claude 正在讀取規格書並比對參數…',false);
-  try{
-    const out=await sampleApi.json(prompt,{modelTier:'default',cache:false});
-    const arr=Array.isArray(out)?out:(out&&Array.isArray(out.items)?out.items:null);
-    if(!arr) throw new Error('shape');
-    const map=[];
-    arr.forEach(function(x){
-      if(x&&Number.isInteger(x.i)&&x.i>=0&&x.i<state.rows.length&&typeof x.v==='string'){
-        let pl=x.p;
-        if(typeof pl==='string'){ pl=pl.replace(/^p\.?\s*/i,'').trim(); if(/^\d+$/.test(pl)) pl=+pl; if(pl==='') pl=null; }
-        if(typeof pl!=='number'&&typeof pl!=='string') pl=null;
-        const ch=pl==null?null:chunks.filter(function(e){ return String(e.p)===String(pl); })[0];
-        map[x.i]={v:x.v.trim().slice(0,120),p:pl,i:(ch&&ch.i)?ch.i:null};
-      }
-    });
-    const filled=applyExtract(dev,map,'ai');
-    if(state.files[dev]) state.files[dev].filled=filled;
-    busy[dev]=false; stMsg[dev]=''; stErr[dev]=false;
-    refreshAfterData();
-  }catch(err){
-    busy[dev]=false;
-    const c=err&&err.code;
-    if(c==='not_granted') setUp(dev,'未授權 Claude 讀取,沒有變更。',true);
-    else if(c==='rate_limited') setUp(dev,'請求太頻繁,請稍後再試。',true);
-    else setUp(dev,'Claude 沒有回傳可用的結果,表格維持原樣。',true);
-  }
-}
 ['a','b'].forEach(function(dev){
   const input=$('#pdf-'+dev), box=$('#up-'+dev);
   $('#pick-'+dev).addEventListener('click',function(){ input.click(); });
   input.addEventListener('change',function(){ const f=input.files&&input.files[0]; input.value=''; handleFile(dev,f); });
-  $('#ai-'+dev).addEventListener('click',function(){ aiExtract(dev); });
   box.addEventListener('dragover',function(e){ e.preventDefault(); box.classList.add('drag'); });
   box.addEventListener('dragleave',function(){ box.classList.remove('drag'); });
   box.addEventListener('drop',function(e){
@@ -1472,7 +1421,6 @@ async function aiExtract(dev){
   });
 });
 (async function(){
-  try{ const c=window.claude; if(c&&c.use) sampleApi=await c.use('sample'); }catch(e){ sampleApi=null; }
   renderUpload();
 })();
 renderUpload();
@@ -1480,8 +1428,7 @@ renderUpload();
 updateNames(); buildTable(); fillDsAreas(); runSearch();
 
 (async function(){
-  try{ const c=window.claude; if(c&&c.use) dl=await c.use('downloads'); }catch(e){ dl=null; }
-  if(!dl&&!(window.claude&&window.claude.use)){ dl={save:async({filename,data})=>{const u=URL.createObjectURL(new Blob([data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);}}; }
+  { dl={save:async({filename,data})=>{const u=URL.createObjectURL(new Blob([data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);}}; }
   dlTried=true; setExportState();
 })();
 })();
