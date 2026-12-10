@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>影像辨識 | Andie's Portfolio</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#25252D;--surface:#2E2E39;--ink:#FFF4E8;--mut:#B9B0C4;--line:#4a4a5c;--accent:#BFA4D5;--lav:#E8D9F5}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 'Noto Sans TC',system-ui,sans-serif;padding:28px max(16px,env(safe-area-inset-right,0px)) 56px max(16px,env(safe-area-inset-left,0px))}
+.wrap{max-width:1120px;margin:0 auto}
+h1{margin:0;color:var(--lav);font-size:28px;line-height:1.2}
+.lede{color:var(--mut);margin:6px 0 20px;max-width:64ch}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:18px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;aspect-ratio:16/9;background:#17171c;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--mut);text-align:center;padding:20px}
+.ph b{font-family:'Baloo 2',cursive;font-size:20px;color:var(--accent)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+button{font:inherit;cursor:pointer;border-radius:10px;padding:8px 18px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+button.pri{background:var(--accent);color:#25252D;border-color:var(--accent);font-weight:700}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+label.rng{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:13px}
+input[type=range]{accent-color:var(--accent)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0}
+.panel h2{margin:0 0 8px;font-size:15px;color:var(--lav)}
+.meta{display:flex;justify-content:space-between;color:var(--mut);font-size:13px;padding:2px 0}
+.meta b{color:var(--ink);font-family:'Baloo 2',monospace}
+ul{list-style:none;margin:8px 0 0;padding:0}
+li{display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)}
+li span:last-child{font-family:'Baloo 2',monospace;color:#FFD9A8;font-weight:700}
+.empty{color:var(--mut);padding-top:6px}
+#msg{margin-top:10px;min-height:1.4em;color:var(--mut);font-size:13px}
+#msg.err{color:#ffb4a8}
+.note{color:var(--mut);font-size:12.5px;margin-top:14px;max-width:80ch}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>影像辨識</h1>
+  <p class="lede">開啟攝影機後,即時辨識畫面中的物件,畫出辨識框與追蹤編號,並統計各類物件數量。</p>
+  <div class="grid">
+    <div>
+      <div class="stage" id="stage">
+        <video id="v" playsinline muted></video>
+        <canvas id="c"></canvas>
+        <div class="ph" id="ph"><b>Object Tracking System</b><span>按下「開啟攝影機」開始</span></div>
+      </div>
+      <div class="bar">
+        <button class="pri" id="go" type="button">開啟攝影機</button>
+        <button id="stop" type="button" disabled>停止</button>
+        <label class="rng">信心門檻 <input id="conf" type="range" min="0.2" max="0.9" step="0.05" value="0.4"><b id="cv">0.40</b></label>
+      </div>
+      <div id="msg" role="status"></div>
+    </div>
+    <aside class="panel">
+      <h2>即時統計</h2>
+      <div class="meta"><span>狀態</span><b id="st">待機</b></div>
+      <div class="meta"><span>幀率</span><b id="fps">–</b></div>
+      <div class="meta"><span>畫面物件數</span><b id="tot">0</b></div>
+      <ul id="list"><li class="empty" style="border:0;display:block">尚無辨識結果</li></ul>
+    </aside>
+  </div>
+  <p class="note">影像只在你的瀏覽器內處理,不會上傳。辨識使用 COCO 80 類物件模型,追蹤編號以相鄰畫面的框重疊程度配對,物件被遮住太久或離開畫面後會換新編號。需要 HTTPS 或 localhost 才能開啟攝影機。</p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const v=$('v'),cv=$('c'),ctx=cv.getContext('2d');
+let model=null,stream=null,running=false,raf=0,tracks=[],nextId=1,frames=0,t0=0;
+const MAX_AGE=15,IOU_MIN=0.3;
+
+function iou(a,b){
+  const x1=Math.max(a[0],b[0]),y1=Math.max(a[1],b[1]),x2=Math.min(a[0]+a[2],b[0]+b[2]),y2=Math.min(a[1]+a[3],b[1]+b[3]);
+  const w=Math.max(0,x2-x1),h=Math.max(0,y2-y1),i=w*h,u=a[2]*a[3]+b[2]*b[3]-i;
+  return u>0?i/u:0;
+}
+/* 簡易追蹤:同類別、IoU 由大到小貪婪配對 */
+function track(dets){
+  const pairs=[];
+  tracks.forEach((t,ti)=>dets.forEach((d,di)=>{ if(t.cls===d.class){ const s=iou(t.box,d.bbox); if(s>=IOU_MIN)pairs.push([s,ti,di]); } }));
+  pairs.sort((a,b)=>b[0]-a[0]);
+  const ut=new Set(),ud=new Set();
+  pairs.forEach(([s,ti,di])=>{ if(ut.has(ti)||ud.has(di))return; ut.add(ti);ud.add(di);
+    const t=tracks[ti];t.box=dets[di].bbox;t.score=dets[di].score;t.age=0;dets[di].id=t.id; });
+  tracks.forEach((t,i)=>{ if(!ut.has(i))t.age++; });
+  tracks=tracks.filter(t=>t.age<=MAX_AGE);
+  dets.forEach((d,i)=>{ if(!ud.has(i)){ d.id=nextId++; tracks.push({id:d.id,cls:d.class,box:d.bbox,score:d.score,age:0}); } });
+}
+const color=id=>`hsl(${(id*47)%360} 80% 62%)`;
+function draw(dets){
+  ctx.clearRect(0,0,cv.width,cv.height);
+  const lw=Math.max(2,cv.width/320),fs=Math.max(13,cv.width/48);
+  ctx.font=`600 ${fs}px "Noto Sans TC",sans-serif`;ctx.textBaseline='top';
+  dets.forEach(d=>{
+    const [x,y,w,h]=d.bbox,c=color(d.id);
+    ctx.strokeStyle=c;ctx.lineWidth=lw;ctx.strokeRect(x,y,w,h);
+    const t=`#${d.id} ${d.class} ${d.score.toFixed(2)}`,tw=ctx.measureText(t).width+10,th=fs+6,ty=y-th<0?y:y-th;
+    ctx.fillStyle=c;ctx.fillRect(x,ty,tw,th);ctx.fillStyle='#1b1b22';ctx.fillText(t,x+5,ty+3);
+  });
+  ctx.fillStyle='#7CFF9B';ctx.font=`700 ${fs}px "Baloo 2",sans-serif`;ctx.fillText('Object Tracking System',10,8);
+}
+function stats(dets){
+  const cnt={};dets.forEach(d=>cnt[d.class]=(cnt[d.class]||0)+1);
+  $('tot').textContent=dets.length;
+  const ul=$('list');ul.textContent='';
+  const keys=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]);
+  if(!keys.length){const li=document.createElement('li');li.className='empty';li.style.cssText='border:0;display:block';li.textContent='尚無辨識結果';ul.appendChild(li);return;}
+  keys.forEach(k=>{const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('span');a.textContent=k;b.textContent=cnt[k];li.append(a,b);ul.appendChild(li);});
+}
+function msg(t,err){const m=$('msg');m.textContent=t||'';m.className=err?'err':'';}
+
+async function loop(){
+  if(!running)return;
+  if(v.readyState>=2){
+    if(cv.width!==v.videoWidth){cv.width=v.videoWidth;cv.height=v.videoHeight;}
+    try{
+      const min=parseFloat($('conf').value);
+      const dets=(await model.detect(v,30,0.2)).filter(d=>d.score>=min);
+      track(dets);draw(dets);stats(dets);
+      frames++;const now=performance.now();
+      if(now-t0>=1000){$('fps').textContent=(frames*1000/(now-t0)).toFixed(0);frames=0;t0=now;}
+    }catch(e){msg('辨識發生錯誤:'+e.message,true);}
+  }
+  raf=requestAnimationFrame(loop);
+}
+async function start(){
+  $('go').disabled=true;msg('');
+  try{
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw Object.assign(new Error('insecure'),{name:'Insecure'});
+    if(!window.cocoSsd)throw Object.assign(new Error('lib'),{name:'LibError'});
+    if(!model){$('st').textContent='載入模型…';msg('正在載入辨識模型(首次約需數秒)…');model=await cocoSsd.load({base:'lite_mobilenet_v2'});}
+    stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720}},audio:false});
+    v.srcObject=stream;await v.play();
+    $('ph').hidden=true;tracks=[];nextId=1;frames=0;t0=performance.now();running=true;
+    $('st').textContent='辨識中';$('stop').disabled=false;msg('');
+    loop();
+  }catch(e){
+    $('go').disabled=false;$('st').textContent='待機';
+    const n=e&&e.name;
+    if(n==='NotAllowedError'||n==='SecurityError')msg('沒有取得攝影機權限。請允許瀏覽器使用攝影機(若在內嵌框架中,需要允許 camera)。',true);
+    else if(n==='NotFoundError'||n==='OverconstrainedError')msg('找不到攝影機裝置。',true);
+    else if(n==='NotReadableError')msg('攝影機被其他程式佔用。',true);
+    else if(n==='Insecure')msg('此環境無法使用攝影機,請改用 HTTPS 網址或 localhost。',true);
+    else if(n==='LibError')msg('無法載入辨識元件,請檢查網路後重新整理。',true);
+    else msg('無法啟動:'+(e&&e.message||e),true);
+  }
+}
+function stop(){
+  running=false;cancelAnimationFrame(raf);
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
+  v.srcObject=null;ctx.clearRect(0,0,cv.width,cv.height);
+  $('ph').hidden=false;$('go').disabled=false;$('stop').disabled=true;$('st').textContent='待機';$('fps').textContent='–';
+  stats([]);
+}
+$('go').onclick=start;$('stop').onclick=stop;
+$('conf').oninput=()=>$('cv').textContent=parseFloat($('conf').value).toFixed(2);
+window.addEventListener('message',e=>{if(e.data==='stop')stop();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)stop();});
+})();
+</script>
+</body>
+</html>

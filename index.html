@@ -20,6 +20,7 @@
   <nav class="nav" aria-label="主選單">
     <button type="button" data-view="video"><span class="ic">▶</span>AI影片作品</button>
     <button type="button" data-view="ic"><span class="ic">▦</span>IC規格比對</button>
+    <button type="button" data-view="vision"><span class="ic">◉</span>影像辨識</button>
   </nav>
   <div class="side-foot"><span>CONTACT</span>✉ whyou000@gmail.com<br>☏ 0928-538-881</div>
 </aside>
@@ -199,18 +200,24 @@
   <section class="view" id="view-ic" hidden>
     <iframe id="ic-frame" title="IC 規格比對" data-src="ic.html"></iframe>
   </section>
+
+  <section class="view" id="view-vision" hidden>
+    <iframe id="vision-frame" title="影像辨識" data-src="vision.html" allow="camera"></iframe>
+  </section>
 </main>
 
 <script>
 (function(){
-  const views={video:document.getElementById('view-video'),ic:document.getElementById('view-ic')};
+  const views={video:document.getElementById('view-video'),ic:document.getElementById('view-ic'),vision:document.getElementById('view-vision')};
+  const frames={ic:document.getElementById('ic-frame'),vision:document.getElementById('vision-frame')};
   const btns=[...document.querySelectorAll('.nav button')];
   function show(k){
     if(!views[k])k='video';
     for(const n in views)views[n].hidden=n!==k;
     btns.forEach(b=>{if(b.dataset.view===k)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
-    if(k==='ic'){const f=document.getElementById('ic-frame');if(!f.src)f.src=f.dataset.src}
-    else document.querySelectorAll('video').forEach(v=>v.pause());
+    if(frames[k]&&!frames[k].src)frames[k].src=frames[k].dataset.src;
+    if(k!=='video')document.querySelectorAll('video').forEach(v=>v.pause());
+    if(k!=='vision'&&frames.vision.contentWindow)frames.vision.contentWindow.postMessage('stop','*');
     window.scrollTo(0,0);
   }
   btns.forEach(b=>b.addEventListener('click',()=>{location.hash=b.dataset.view}));
